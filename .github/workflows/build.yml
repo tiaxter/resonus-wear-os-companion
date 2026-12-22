@@ -26,6 +26,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # GitHub's own runners ship the Android SDK; a self-hosted one may not.
+      - uses: android-actions/setup-android@v4
+        with:
+          # 20.0: the action's default (22.0) downloads an Apple Silicon-only build on macOS.
+          cmdline-tools-version: 14742923
+
       # The repo has no Gradle wrapper, so the version is pinned here.
       - uses: gradle/actions/setup-gradle@v6
         with:
@@ -60,3 +66,4 @@ jobs:
           name: resonus-wear-release
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
