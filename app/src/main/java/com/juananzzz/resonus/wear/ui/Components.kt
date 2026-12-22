@@ -1,0 +1,235 @@
+package com.juananzzz.resonus.wear.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.Text
+import coil3.compose.AsyncImage
+import com.juananzzz.resonus.wear.theme.Glyph
+import com.juananzzz.resonus.wear.theme.Opacity
+import com.juananzzz.resonus.wear.theme.PhosphorIcon
+import com.juananzzz.resonus.wear.theme.Resonus
+import com.juananzzz.resonus.wear.theme.ResonusColors
+import com.juananzzz.resonus.wear.theme.Sizes
+import com.juananzzz.resonus.wear.theme.Spacing
+
+/** PlayButton: a neutral light disc, never the accent. Long press stops and clears. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun PlayButton(
+    playing: Boolean,
+    buffering: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(Sizes.playButton)
+            .clip(CircleShape)
+            .background(ResonusColors.PlayFill)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = if (playing) "Pausa" else "Riproduci",
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            buffering -> BufferingSpinner()
+            playing -> PhosphorIcon(Glyph.Pause, 26.dp, ResonusColors.PlayInk, label = "Pausa")
+            // Phosphor's triangle sits right of centre: Resonus nudges it left.
+            else -> PhosphorIcon(Glyph.Play, 26.dp, ResonusColors.PlayInk, Modifier.padding(end = 3.dp), label = "Riproduci")
+        }
+    }
+}
+
+/** A round icon target of at least 48 dp around a smaller glyph. */
+@Composable
+fun IconTarget(
+    glyph: Glyph,
+    size: androidx.compose.ui.unit.Dp,
+    label: String,
+    onClick: () -> Unit,
+    tint: androidx.compose.ui.graphics.Color = ResonusColors.Text,
+    enabled: Boolean = true,
+) {
+    Box(
+        modifier = Modifier
+            .size(Sizes.tapMin)
+            .clip(CircleShape)
+            .alpha(if (enabled) 1f else Opacity.OFF)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        PhosphorIcon(glyph, size, tint, label = label)
+    }
+}
+
+/** The progress ring along the round edge: track in media-track, fill in play-fill. */
+@Composable
+fun ProgressRing(progress: Float, modifier: Modifier = Modifier) {
+    Canvas(modifier.fillMaxSize()) {
+        val stroke = Sizes.progressRing.toPx()
+        val inset = stroke / 2
+        val arcSize = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
+        val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+        drawArc(ResonusColors.MediaTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
+        if (progress > 0f) {
+            drawArc(
+                ResonusColors.PlayFill, -90f, 360f * progress, false, topLeft, arcSize,
+                style = Stroke(stroke, cap = StrokeCap.Round),
+            )
+        }
+    }
+}
+
+/** Overline: the uppercase label with tracking, Resonus' "PLAYING FROM". */
+@Composable
+fun Overline(text: String, glyph: Glyph?, on: Boolean = false) {
+    val color = if (on) Resonus.theme.accent else ResonusColors.TextSecondary
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        if (glyph != null) PhosphorIcon(glyph, 12.dp, color)
+        Text(text.uppercase(), style = Resonus.theme.type.overline, color = color, maxLines = 1)
+    }
+}
+
+/** LibraryRow: cover, two lines, optional badge, on surface-raised with the xl corner. */
+@Composable
+fun LibraryRow(
+    title: String,
+    subtitle: String?,
+    coverUrl: String?,
+    onClick: () -> Unit,
+    playing: Boolean = false,
+    dim: Boolean = false,
+    badge: Glyph? = null,
+) {
+    val theme = Resonus.theme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .alpha(if (dim) Opacity.DIM else 1f)
+            .clip(RoundedCornerShape(theme.radius.xl))
+            .background(ResonusColors.SurfaceRaised)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = Spacing.sm, end = Spacing.md, top = Spacing.sm, bottom = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        if (coverUrl != null) {
+            AsyncImage(
+                model = coverUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(Sizes.coverRow)
+                    .clip(RoundedCornerShape(theme.radius.md))
+                    .background(ResonusColors.Control),
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = theme.type.rowTitle,
+                color = if (playing) theme.accent else ResonusColors.Text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrEmpty()) {
+                Text(
+                    subtitle,
+                    style = theme.type.rowSubtitle,
+                    color = ResonusColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (badge != null) PhosphorIcon(badge, 16.dp, theme.accent)
+    }
+}
+
+/** SourceToggle: who plays, the phone (remote) or the watch (standalone). */
+@Composable
+fun SourceToggle(watchActive: Boolean, phoneAvailable: Boolean, onSelect: (watch: Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(ResonusColors.SurfaceRaised)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Segment("Telefono", Glyph.Phone, on = !watchActive, enabled = phoneAvailable) { onSelect(false) }
+        Segment("Orologio", Glyph.Cloud, on = watchActive, enabled = true) { onSelect(true) }
+    }
+}
+
+@Composable
+private fun Segment(label: String, glyph: Glyph, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val theme = Resonus.theme
+    val ink = if (on) ResonusColors.OnAccent else ResonusColors.TextSecondary
+    Row(
+        modifier = Modifier
+            .alpha(if (enabled) 1f else Opacity.OFF)
+            .clip(CircleShape)
+            .background(if (on) theme.accent else androidx.compose.ui.graphics.Color.Transparent)
+            .clickable(enabled = enabled, role = Role.Tab, onClick = onClick)
+            .heightIn(min = 32.dp)
+            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        PhosphorIcon(glyph, 14.dp, ink)
+        Text(label, style = theme.type.chip, color = ink, maxLines = 1)
+    }
+}
+
+/** Buffering: a play-ink arc turning inside the disc. */
+@Composable
+private fun BufferingSpinner() {
+    val turn = androidx.compose.animation.core.rememberInfiniteTransition(label = "buffering")
+    val angle by turn.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "angle",
+    )
+    Canvas(Modifier.size(22.dp)) {
+        val stroke = 3.dp.toPx()
+        drawArc(
+            ResonusColors.PlayInk, angle, 270f, false,
+            topLeft = androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2),
+            size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+    }
+}
