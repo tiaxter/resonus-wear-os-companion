@@ -1,70 +1,71 @@
 # Resonus Wear
 
-Companion Wear OS per [Resonus](https://github.com/juananzzz/resonus), nello stile del design system "Resonus for Wear OS".
+Wear OS companion for [Resonus](https://github.com/juananzzz/resonus), in the style of the "Resonus for Wear OS" design system.
 
-**Stato:** scheletro (0.1.0). Funziona in modalità **autonoma**: l'orologio riproduce dal server Navidrome/Subsonic da solo. La modalità **telecomando** (controllare il telefono) è il prossimo passo: il selettore è già al suo posto, attenuato.
+**Status:** skeleton (0.1.0). It works in **standalone** mode: the watch plays from the Navidrome/Subsonic server on its own. **Remote control** mode (controlling the phone) is the next step: its selector is already in place, dimmed.
 
-## Cosa fa già
+## What it already does
 
-- Riceve dal telefono **tema** (accento, anche quello Material You; angoli round/pointier; dimensione del testo) e **server** (URL, utente, token+salt: la password no, salvo i profili che la richiedono). Niente da digitare sul polso.
-- Libreria: album più recenti → album → brani, con la corona per scorrere.
-- Player: copertina sfocata, anello di avanzamento sul bordo, precedente/play/successivo. Long press su play = ferma e svuota (come Resonus).
-- Riproduzione con Media3 in un `MediaSessionService`: controlli di sistema, stream a 128 kbps, e su Wear niente altoparlante (chiede le cuffie Bluetooth).
+- Receives the **theme** (accent, including the Material You one; round/pointier corners; text size) and the **server** (URL, user, token+salt; not the password, except for profiles that require it) from the phone. Nothing to type on your wrist.
+- Library: most recent albums → album → tracks, with the crown to scroll.
+- Player: blurred cover art, progress ring around the edge, previous/play/next. Long press on play = stop and clear (as in Resonus).
+- Playback with Media3 in a `MediaSessionService`: system controls, 128 kbps streaming, and no speaker on Wear (it asks for Bluetooth headphones).
 
-## Come si sincronizza
+## How it syncs
 
 ```
-Resonus (telefono)                         Resonus Wear (orologio)
+Resonus (phone)                            Resonus Wear (watch)
 src/lib/wearSync.ts  ── subscribe ──►  modules/wear-sync (Expo)
                                         │ DataClient.putDataItem
                                         ▼
                          /resonus/theme   /resonus/server   (Wearable Data Layer)
                                         │
-                     PhoneSyncService.onDataChanged  +  PhoneSync.pull() all'avvio
+                     PhoneSyncService.onDataChanged  +  PhoneSync.pull() at startup
                                         ▼
                          SettingsStore (StateFlow) → ResonusWearTheme / SubsonicClient
 ```
 
-Sono DataItem, non messaggi: il sistema li conserva e li consegna quando l'orologio si ricollega. Il contratto (path e chiavi) è in `sync/SyncProtocol.kt` qui e in `WearSyncModule.kt` sul telefono.
+These are DataItems, not messages: the system keeps them and delivers them when the watch reconnects. The contract (paths and keys) is in `sync/SyncProtocol.kt` here and in `WearSyncModule.kt` on the phone.
 
-## Il vincolo importante: stessa firma
+## The important constraint: same signature
 
-Il Data Layer collega solo le due metà della **stessa app**: stesso `applicationId` (`com.juananzzz.resonus`, già impostato) e **stessa chiave di firma**. Quindi:
+The Data Layer only connects the two halves of the **same app**: same `applicationId` (`com.juananzzz.resonus`, already set) and **same signing key**. So:
 
-1. Applica `resonus-wear-sync.patch` a un tuo fork di Resonus (`git am resonus-wear-sync.patch`) e compilalo tu.
-2. Firma telefono e orologio con la stessa chiave. In debug basta compilarli entrambi sulla stessa macchina: Android Studio usa lo stesso `debug.keystore`. Per la release passa la chiave con `RESONUS_KEYSTORE`, `RESONUS_KEYSTORE_PASSWORD`, `RESONUS_KEY_ALIAS`, `RESONUS_KEY_PASSWORD`.
-3. L'APK di Resonus scaricato da GitHub è firmato dall'autore: con quello la sincronizzazione non si vede. In alternativa si può proporre la patch all'autore, così firmerebbe lui entrambe le app.
+1. Apply `resonus-wear-sync.patch` to your own fork of Resonus (`git am resonus-wear-sync.patch`) and build it yourself.
+2. Sign the phone and watch apps with the same key. For debug builds, building both on the same machine is not enough: Resonus uses the Expo template's `debug.keystore` (`android/app/debug.keystore`), the watch app uses Android Studio's (`~/.android/debug.keystore`). For the watch app, pass the key with `RESONUS_KEYSTORE`, `RESONUS_KEYSTORE_PASSWORD`, `RESONUS_KEY_ALIAS`, `RESONUS_KEY_PASSWORD`.
+3. The Resonus APK downloaded from GitHub is signed by its author: syncing does not work with that one. Alternatively, you can propose the patch to the author, who would then sign both apps.
 
-Senza il telefono l'app funziona lo stesso, ma resta sulla schermata "Apri Resonus sul telefono" finché non riceve un server.
+The app still works without the phone, but it stays on the "Apri Resonus sul telefono" ("Open Resonus on your phone") screen until it receives a server.
 
-## Compilare
+## Building
 
-- **Android Studio** (consigliato): apri la cartella. Se manca il Gradle wrapper, `gradle wrapper --gradle-version 8.14.3` una volta.
-- **GitHub Actions**: `.github/workflows/build.yml` produce l'APK di debug a ogni push. È firmato con una chiave casuale del runner, quindi va bene per provare la UI, non la sincronizzazione.
-- Installazione sull'orologio: debug wireless (`adb connect <ip>:<porta>`, poi `adb install`).
+- **Android Studio** (recommended): open the folder. If the Gradle wrapper is missing, run `gradle wrapper --gradle-version 8.14.3` once.
+- **GitHub Actions**: `.github/workflows/build.yml` produces the debug APK on every push. It is signed with a random key from the runner, so it is fine for trying out the UI, but not for syncing.
+  To also get a release APK signed with your key, add these secrets to the repository (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64` (the keystore in base64: `base64 -w0 my.keystore`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. These are the same names used by Resonus' "Test APK" workflow: with the same values in your fork, the phone and watch apps come out signed with the same key.
+- Installing on the watch: wireless debugging (`adb connect <ip>:<port>`, then `adb install`).
 
-Versioni: AGP 8.13, Kotlin 2.2.20, Wear Compose Material3 1.5.0, Media3 1.8.0, play-services-wearable 19.0.0, minSdk 30.
+Versions: AGP 8.13, Kotlin 2.2.20, Wear Compose Material3 1.5.0, Media3 1.8.0, play-services-wearable 19.0.0, minSdk 30.
 
-## Struttura
+## Structure
 
 ```
 app/src/main/java/com/juananzzz/resonus/wear/
-  ResonusWearApp.kt        Application: SettingsStore + pull iniziale
+  ResonusWearApp.kt        Application: SettingsStore + initial pull
   MainActivity.kt
-  sync/                    SyncProtocol, PhoneSync(+Service), SettingsStore, modelli
-  theme/                   Tokens (dal design system), Theme, icone Phosphor
+  sync/                    SyncProtocol, PhoneSync(+Service), SettingsStore, models
+  theme/                   Tokens (from the design system), Theme, Phosphor icons
   data/Subsonic.kt         getAlbumList2, getAlbum, stream, getCoverArt
   playback/                PlaybackService (Media3), PlayerConnection (MediaController)
   ui/                      Navigation, Screens, Components
 ```
 
-## Prossimi passi
+## Next steps
 
-1. **Telecomando del telefono**: `MessageClient` per i comandi (play, skip, preferito) e un DataItem `/resonus/now` per lo stato. Lato telefono servono nel modulo `wear-sync` un listener e un ponte verso il player di Resonus. `PlayerConnection` è già l'interfaccia da affiancare.
-2. Preferiti (cuore) e volume nella riga secondaria del player.
-3. Download per l'ascolto offline.
-4. Tile e complicazione con l'icona monocromatica.
-5. Più URL del server: cambio automatico tra LAN e Tailscale, come fa Resonus.
-6. Stringhe in `strings.xml` e traduzioni (ora sono in italiano nel codice).
+1. **Phone remote control**: `MessageClient` for commands (play, skip, favourite) and a `/resonus/now` DataItem for the state. On the phone side, the `wear-sync` module needs a listener and a bridge to the Resonus player. `PlayerConnection` is already the interface to build alongside.
+2. Favourites (heart) and volume in the player's secondary row.
+3. Downloads for offline listening.
+4. Tile and complication with the monochrome icon.
+5. Multiple server URLs: automatic switching between LAN and Tailscale, as Resonus does.
+6. Strings in `strings.xml` and translations (they are currently in Italian in the code).
 
-Icone: Phosphor (MIT), stesso sottoinsieme di Resonus. Licenza del progetto: GPL-3.0, come Resonus.
+Icons: Phosphor (MIT), same subset as Resonus. Project license: GPL-3.0, like Resonus.
