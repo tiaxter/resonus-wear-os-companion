@@ -1,0 +1,62 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Empty unless the signing secrets are set: then only the debug APK is built.
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # The repo has no Gradle wrapper, so the version is pinned here.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: 8.14.3
+          cache-provider: basic
+
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: resonus-wear-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      # Signed with the same key as your Resonus phone build, or the two won't sync.
+      - name: Build signed release APK
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          RESONUS_KEYSTORE: ${{ runner.temp }}/resonus.keystore
+          RESONUS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RESONUS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RESONUS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          trap 'rm -f "$RESONUS_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RESONUS_KEYSTORE"
+          gradle :app:assembleRelease --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        if: env.KEYSTORE_BASE64 != ''
+        with:
+          name: resonus-wear-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
