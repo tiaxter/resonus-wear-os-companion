@@ -11,8 +11,10 @@ import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.data.ServerAddress
 import com.juananzzz.resonus.wear.data.SubsonicClient
 import com.juananzzz.resonus.wear.sync.PhoneLibrary
+import com.juananzzz.resonus.wear.sync.PhoneLink
 import com.juananzzz.resonus.wear.sync.PhoneSync
 import com.juananzzz.resonus.wear.sync.SettingsStore
+import com.juananzzz.resonus.wear.sync.WearablePhoneLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,11 +51,15 @@ class ResonusWearApp : Application() {
     lateinit var http: OkHttpClient
         private set
 
+    /** The way to the phone's player. Only the `e2e` build changes it. */
+    lateinit var phoneLink: PhoneLink
+
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
         super.onCreate()
         settings = SettingsStore(this)
+        phoneLink = WearablePhoneLink(this)
         val address = ServerAddress(SubsonicClient.defaultHttp) { settings.server.value }
         http = address.http.newBuilder().apply {
             // First of all: what the phone answers needs no address.

@@ -4,11 +4,11 @@ import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
 import com.google.android.gms.wearable.MessageClient
-import com.google.android.gms.wearable.Wearable
 import com.juananzzz.resonus.wear.R
 import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.data.SongList
 import com.juananzzz.resonus.wear.sync.PhoneCommand
+import com.juananzzz.resonus.wear.sync.PhoneLink
 import com.juananzzz.resonus.wear.sync.PhoneNow
 import com.juananzzz.resonus.wear.sync.QueueItem
 import com.juananzzz.resonus.wear.sync.SyncProtocol
@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -33,9 +32,7 @@ import java.io.File
  * Remote mode: Resonus on the phone plays, the watch presses the buttons and
  * draws what the phone says is on. Nothing is sent while [listen] is not running.
  */
-class PhonePlayer(context: Context, private val scope: CoroutineScope) : PlaybackSource {
-    private val messages = Wearable.getMessageClient(context.applicationContext)
-    private val nodes = Wearable.getNodeClient(context.applicationContext)
+class PhonePlayer(context: Context, private val scope: CoroutineScope, private val link: PhoneLink) : PlaybackSource {
     private val json = Json { ignoreUnknownKeys = true }
 
     private val _state = MutableStateFlow(NowPlaying(notice = R.string.phone_connecting))
@@ -78,7 +75,7 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
         _state.value = NowPlaying(notice = R.string.phone_connecting)
         heard = null
         _queue.value = null
-        messages.addListener(listener)
+        link.addListener(listener)
         try {
             coroutineScope {
                 launch {
@@ -97,7 +94,7 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
                 }
             }
         } finally {
-            messages.removeListener(listener)
+            link.removeListener(listener)
             scope.launch { deliver(PhoneCommand("bye")) }
         }
     }
@@ -136,10 +133,7 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
 
     /** False when no phone is connected. */
     private suspend fun deliver(command: PhoneCommand): Boolean = try {
-        val data = json.encodeToString(PhoneCommand.serializer(), command).toByteArray()
-        val phones = nodes.connectedNodes.await()
-        phones.forEach { messages.sendMessage(it.id, SyncProtocol.PATH_COMMAND, data).await() }
-        phones.isNotEmpty()
+        link.send(json.encodeToString(PhoneCommand.serializer(), command).toByteArray())
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

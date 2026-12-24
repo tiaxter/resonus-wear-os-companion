@@ -22,7 +22,7 @@ To clean up: `adb uninstall com.juananzzz.resonus.e2e`.
 
 ## The README's screenshots
 
-`.maestro/run.sh .maestro/screenshots.yaml` takes the ones in `docs/screenshots`, in English and with the made-up library, and leaves them in the folder it is run from. They come out square: the ones in the README are cut to the round screen, with the corners transparent. `screenshots-search.yaml` takes the search results on its own, because it types on the system's keyboard, and not every watch lets it. It is not a test, so the full run leaves it out. With Bluetooth headphones connected the player shows a song playing.
+`.maestro/run.sh .maestro/screenshots.yaml` takes the ones in `docs/screenshots`, in English and with the made-up library, and leaves them in the folder it is run from. They come out square: the ones in the README are cut to the round screen, with the corners transparent. `screenshots-search.yaml` takes the search results on its own, because it types on the system's keyboard, and not every watch lets it. `screenshots-phone.yaml` takes the remote control, with a made-up phone (`FakePhone.kt`). They are not tests, so the full run leaves them out. With Bluetooth headphones connected the player shows a song playing.
 
 ## What there is
 
@@ -48,7 +48,7 @@ Not covered: search results (the input is the system's and differs from watch to
 ## Writing more
 
 - Start from `subflows/open.yaml` (Home) or `subflows/play-aurora.yaml` (the player). The library to expect is in `FakeSubsonic.kt`.
-- `launchApp` takes a `scenario` argument: `full`, `empty`, `denied` or `down`. Without it the app has no server. `language` (`en`) changes the language, which is Italian without it.
+- `launchApp` takes a `scenario` argument: `full`, `empty`, `denied` or `down`. Without it the app has no server. With a `phone` argument (`playing`), a made-up phone answers in "Telefono"; `FakePhone.kt` says what it can do. `language` (`en`) changes the language, which is Italian without it.
 - Texts are the Italian ones (`values-it/strings.xml`): the `e2e` build is in Italian, whatever the watch is set to.
 - Text is matched whole and without regard to case: "Album" does not match "Nessun album".
 - Bring a row to the middle with `centerElement: true` before tapping it: at the edge of a round screen it is small, or cut.
