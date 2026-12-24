@@ -4,17 +4,19 @@ They drive the `e2e` build ("Resonus E2E", `com.juananzzz.resonus.e2e`), which c
 
 ## Running them
 
-1. Have a watch or a round Wear OS emulator on `adb`, unlocked, with the screen kept on (`adb shell svc power stayon true`).
+1. Have a watch or a round Wear OS emulator on `adb`, unlocked.
 2. Install [Maestro](https://docs.maestro.dev/getting-started/installing-maestro) (it needs Java 17 or later). On its first run it puts two small helper apps of its own on the watch.
 3. Then:
 
 ```
 gradle :app:assembleE2e
 adb install -r app/build/outputs/apk/e2e/app-e2e.apk
-maestro test .maestro
+.maestro/run.sh
 ```
 
-One flow: `maestro test .maestro/flows/player.yaml`. With more than one device: `maestro --device <serial> test .maestro`.
+`run.sh` keeps the watch's screen on while the flows run, on the charger or off it, and puts its settings back at the end, also after a failure or Ctrl-C. If the watch drops off `adb` before that, it prints the command to do it by hand.
+
+One flow: `.maestro/run.sh .maestro/flows/player.yaml`. It finds the watch by itself, also with a phone connected; with two watches, `.maestro/run.sh -s <serial>`.
 
 To clean up: `adb uninstall com.juananzzz.resonus.e2e`.
 
