@@ -2,13 +2,14 @@
 
 Wear OS companion for [Resonus](https://github.com/juananzzz/resonus), in the style of the "Resonus for Wear OS" design system.
 
-**Status:** skeleton (0.1.0). It works in **standalone** mode: the watch plays from the Navidrome/Subsonic server on its own. **Remote control** mode (controlling the phone) is the next step: its selector is already in place, dimmed.
+**Status:** skeleton (0.1.0). Two modes, picked with the switch at the top of the library: **Orologio** (standalone), where the watch plays from the Navidrome/Subsonic server on its own, and **Telefono** (remote control), where it controls Resonus on the phone.
 
 ## What it already does
 
 - Receives the **theme** (accent, including the Material You one; round/pointier corners; text size) and the **server** (URL, user, token+salt; not the password, except for profiles that require it) from the phone. Nothing to type on your wrist.
 - Library: most recent albums → album → tracks, with the crown to scroll.
 - Player: blurred cover art, progress ring around the edge, previous/play/next. Long press on play = stop and clear (as in Resonus).
+- Remote control of the phone: what is playing, play/pause, previous/next, stop, and starting an album. Resonus has to be open on the phone, background included.
 - Playback with Media3 in a `MediaSessionService`: system controls, 128 kbps streaming, and no speaker on Wear (it asks for Bluetooth headphones).
 
 ## How it syncs
@@ -25,7 +26,9 @@ src/lib/wearSync.ts  ── subscribe ──►  modules/wear-sync (Expo)
                          SettingsStore (StateFlow) → ResonusWearTheme / SubsonicClient
 ```
 
-These are DataItems, not messages: the system keeps them and delivers them when the watch reconnects. The contract (paths and keys) is in `sync/SyncProtocol.kt` here and in `WearSyncModule.kt` on the phone.
+Theme and server are DataItems, not messages: the system keeps them and delivers them when the watch reconnects. The contract (paths and keys) is in `sync/SyncProtocol.kt` here and in `WearSyncModule.kt` on the phone.
+
+Remote control uses messages, both JSON: the watch sends `/resonus/command` (`PhoneCommand`) and the phone answers with `/resonus/now` (`PhoneNow`), only while the watch app is on screen. On the phone, `src/lib/wearRemote.ts` carries the commands out.
 
 ## The important constraint: same signature
 
@@ -55,13 +58,13 @@ app/src/main/java/com/juananzzz/resonus/wear/
   sync/                    SyncProtocol, PhoneSync(+Service), SettingsStore, models
   theme/                   Tokens (from the design system), Theme, Phosphor icons
   data/Subsonic.kt         getAlbumList2, getAlbum, stream, getCoverArt
-  playback/                PlaybackService (Media3), PlayerConnection (MediaController)
+  playback/                PlaybackSource: PlayerConnection (Media3, PlaybackService) or PhonePlayer
   ui/                      Navigation, Screens, Components
 ```
 
 ## Next steps
 
-1. **Phone remote control**: `MessageClient` for commands (play, skip, favourite) and a `/resonus/now` DataItem for the state. On the phone side, the `wear-sync` module needs a listener and a bridge to the Resonus player. `PlayerConnection` is already the interface to build alongside.
+1. Starting Resonus on the phone from the watch when it is closed.
 2. Favourites (heart) and volume in the player's secondary row.
 3. Downloads for offline listening.
 4. Tile and complication with the monochrome icon.

@@ -1,7 +1,7 @@
-From c403258a5fea31a336737aef777cfd937c3e55a3 Mon Sep 17 00:00:00 2001
+From c43776003fc94293527ce246dc53c2a0b5683c4d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 18:28:04 +0000
-Subject: [PATCH] Add wear-sync: hand the theme and server to the Wear OS
+Subject: [PATCH 1/2] Add wear-sync: hand the theme and server to the Wear OS
  companion
 
 ---
@@ -195,10 +195,10 @@ index 0000000..89f776a
 +  "private": true
 +}
 diff --git a/src/app/_layout.tsx b/src/app/_layout.tsx
-index c28532c..c3a644d 100644
+index a44d892..389fc26 100644
 --- a/src/app/_layout.tsx
 +++ b/src/app/_layout.tsx
-@@ -38,6 +38,7 @@ import { installAppFont, setAppFont } from '@/lib/appFont';
+@@ -40,6 +40,7 @@ import { installAppFont, setAppFont } from '@/lib/appFont';
  import { initAppLocale } from '@/lib/appLocale';
  import { startDiscordPresence } from '@/lib/discordPresence';
  import { initHomeWidget } from '@/lib/homeWidget';
@@ -206,7 +206,7 @@ index c28532c..c3a644d 100644
  import { loadCustomFont } from '@/lib/customFont';
  import { removeLegacyRadioCovers } from '@/lib/legacyRadioCovers';
  import { systemAccentAvailable } from '@/lib/materialYou';
-@@ -240,6 +241,8 @@ export default function RootLayout() {
+@@ -245,6 +246,8 @@ export default function RootLayout() {
      initRemoteIntegration();
      // The widget, the Quick Settings tile and the launcher shortcuts.
      initHomeWidget();
@@ -331,6 +331,318 @@ index 0000000..b638104
 +  syncServer();
 +  useSettings.subscribe(syncTheme);
 +  useAuthStore.subscribe(syncServer);
++}
+-- 
+2.43.0
+
+
+From 5f406827f9e1864414550ddf2d14f0acc3540769 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 10:43:45 +0000
+Subject: [PATCH 2/2] Let the Wear OS companion control the phone's player
+
+The watch sends its presses over the Data Layer and is told what is
+playing, only while it is looking.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TzaNEUyvYtw18AQiXP57QB
+---
+ CHANGELOG.md                                  |   4 +
+ .../android/src/main/AndroidManifest.xml      |  20 ++-
+ .../modules/wearsync/WearCommandService.kt    |  27 ++++
+ .../expo/modules/wearsync/WearSyncModule.kt   |  32 +++++
+ src/app/_layout.tsx                           |   3 +
+ src/lib/wearRemote.ts                         | 133 ++++++++++++++++++
+ 6 files changed, 218 insertions(+), 1 deletion(-)
+ create mode 100644 modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearCommandService.kt
+ create mode 100644 src/lib/wearRemote.ts
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 864ed3a..8f2d5a3 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -9,6 +9,10 @@ Releases before 0.2.1 are only listed on the
+ 
+ ## [Unreleased]
+ 
++### Added
++
++- The Wear OS companion can control what plays on the phone: play, pause, skip, stop and start an album.
++
+ ## [0.8.13] - 2026-12-22
+ 
+ ### Added
+diff --git a/modules/wear-sync/android/src/main/AndroidManifest.xml b/modules/wear-sync/android/src/main/AndroidManifest.xml
+index 94cbbcf..fb849dc 100644
+--- a/modules/wear-sync/android/src/main/AndroidManifest.xml
++++ b/modules/wear-sync/android/src/main/AndroidManifest.xml
+@@ -1 +1,19 @@
+-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++  <application>
++    <!-- Hears the watch's remote control. Exported because Play services is what
++         calls it; only our own app on the watch, signed with the same key, can
++         send to it. Declared here rather than listened to at runtime so that a
++         press also reaches a phone app that is in the background. -->
++    <service
++      android:name="expo.modules.wearsync.WearCommandService"
++      android:exported="true">
++      <intent-filter>
++        <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
++        <data
++          android:host="*"
++          android:pathPrefix="/resonus/command"
++          android:scheme="wear" />
++      </intent-filter>
++    </service>
++  </application>
++</manifest>
+diff --git a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearCommandService.kt b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearCommandService.kt
+new file mode 100644
+index 0000000..a0f7509
+--- /dev/null
++++ b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearCommandService.kt
+@@ -0,0 +1,27 @@
++package expo.modules.wearsync
++
++import com.google.android.gms.wearable.MessageEvent
++import com.google.android.gms.wearable.Wearable
++import com.google.android.gms.wearable.WearableListenerService
++
++/**
++ * The watch used as a remote control. Each message goes to JS, where the queue
++ * lives. With the app closed there is no JS to press into: the watch is told
++ * so, and asks for Resonus to be opened instead of showing dead buttons.
++ */
++class WearCommandService : WearableListenerService() {
++  override fun onMessageReceived(event: MessageEvent) {
++    if (event.path != WearSyncModule.PATH_COMMAND) return
++    val module = WearSyncModule.instance
++    if (module == null) {
++      Wearable.getMessageClient(this)
++        .sendMessage(event.sourceNodeId, WearSyncModule.PATH_NOW, CLOSED.toByteArray())
++      return
++    }
++    module.emitCommand(event.sourceNodeId, String(event.data))
++  }
++
++  private companion object {
++    const val CLOSED = """{"closed":true}"""
++  }
++}
+diff --git a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
+index 55a50f9..b9a34d7 100644
+--- a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
++++ b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
+@@ -54,6 +54,16 @@ class WearSyncModule : Module() {
+   override fun definition() = ModuleDefinition {
+     Name("WearSync")
+ 
++    Events("command")
++
++    OnCreate {
++      instance = this@WearSyncModule
++    }
++
++    OnDestroy {
++      if (instance === this@WearSyncModule) instance = null
++    }
++
+     Function("pushTheme") { theme: ThemeRecord ->
+       val request = PutDataMapRequest.create(PATH_THEME).apply {
+         dataMap.putString("accent", theme.accent)
+@@ -89,10 +99,32 @@ class WearSyncModule : Module() {
+       Wearable.getDataClient(context).deleteDataItems(uri)
+       Unit
+     }
++
++    /**
++     * What is playing, for the watch that asked (`nodeId` from its command). A
++     * message and not a DataItem: it only means something right now, and a
++     * watch that is not looking should not be woken for it.
++     */
++    Function("sendNow") { nodeId: String, json: String ->
++      Wearable.getMessageClient(context).sendMessage(nodeId, PATH_NOW, json.toByteArray())
++      Unit
++    }
++  }
++
++  fun emitCommand(nodeId: String, json: String) {
++    sendEvent("command", mapOf("nodeId" to nodeId, "json" to json))
+   }
+ 
+   companion object {
+     const val PATH_THEME = "/resonus/theme"
+     const val PATH_SERVER = "/resonus/server"
++    /** Watch to phone: a press on the remote control, or "still looking". */
++    const val PATH_COMMAND = "/resonus/command"
++    /** Phone to watch: what is playing. */
++    const val PATH_NOW = "/resonus/now"
++
++    /** Set while JS is loaded, which is when a command can be carried out. */
++    @Volatile var instance: WearSyncModule? = null
++      private set
+   }
+ }
+diff --git a/src/app/_layout.tsx b/src/app/_layout.tsx
+index 389fc26..3bf71a8 100644
+--- a/src/app/_layout.tsx
++++ b/src/app/_layout.tsx
+@@ -40,6 +40,7 @@ import { installAppFont, setAppFont } from '@/lib/appFont';
+ import { initAppLocale } from '@/lib/appLocale';
+ import { startDiscordPresence } from '@/lib/discordPresence';
+ import { initHomeWidget } from '@/lib/homeWidget';
++import { initWearRemote } from '@/lib/wearRemote';
+ import { initWearSync } from '@/lib/wearSync';
+ import { loadCustomFont } from '@/lib/customFont';
+ import { removeLegacyRadioCovers } from '@/lib/legacyRadioCovers';
+@@ -248,6 +249,8 @@ export default function RootLayout() {
+     initHomeWidget();
+     // The Wear OS companion: theme and server, handed over as they change.
+     initWearSync();
++    // And the watch as a remote control for the player.
++    initWearRemote();
+     // The language in Android's per-app language setting, both ways.
+     initAppLocale();
+   }, []);
+diff --git a/src/lib/wearRemote.ts b/src/lib/wearRemote.ts
+new file mode 100644
+index 0000000..3aaa694
+--- /dev/null
++++ b/src/lib/wearRemote.ts
+@@ -0,0 +1,133 @@
++/**
++ * The Wear OS companion as a remote control (native module `WearSync`): it
++ * presses, the player's store does, and the watch is told what is playing.
++ *
++ * The watch says `hello` every few seconds while its player is on screen, and
++ * `bye` when it goes. Only in between is anything sent, so a phone with no
++ * watch, or with one that is not looking, does no work for it. A `bye` can get
++ * lost with the connection: the hellos running out says the same.
++ *
++ * The paths and the JSON are the contract with the watch app (`SyncProtocol.kt`
++ * and `PhonePlayer.kt` there): change both together.
++ */
++import { requireOptionalNativeModule } from 'expo-modules-core';
++
++import * as data from '@/api/data';
++import { queryClient } from '@/lib/query';
++import { artworkUrlFor, usePlayerStore } from '@/store/player';
++
++type WearCommand =
++  | { action: 'hello' | 'bye' | 'toggle' | 'next' | 'previous' | 'stop' }
++  | { action: 'playAlbum'; albumId: string; songId?: string };
++
++const native = requireOptionalNativeModule<{
++  sendNow?: (nodeId: string, json: string) => void;
++  addListener: (
++    event: 'command',
++    listener: (e: { nodeId: string; json: string }) => void,
++  ) => { remove: () => void };
++}>('WearSync');
++
++/** Longer than a few of the watch's hellos, so losing one is not a goodbye. */
++const LOOKING_MS = 60_000;
++/** How far the watch's own clock can be off the playhead before it is told. */
++const SEEK_JUMP_MS = 3000;
++
++/** The watch that is looking, and until when it is taken to be. */
++let watch: { nodeId: string; until: number } | null = null;
++let lastKey = '';
++let sent = { positionMs: 0, at: 0, playing: false };
++
++function push(force: boolean): void {
++  if (!native?.sendNow || !watch) return;
++  if (Date.now() > watch.until) {
++    watch = null;
++    return;
++  }
++  const st = usePlayerStore.getState();
++  const song = st.queue[st.index];
++  // A station says what is on, like the notification does.
++  const live = song?.url ? st.streamInfo : null;
++  const artwork = song ? artworkUrlFor(song) : undefined;
++  const track = {
++    active: !!song,
++    title: live?.title ?? song?.title ?? '',
++    artist: live?.artist ?? song?.artist ?? '',
++    // A cover on the phone's own disk is no address for the watch.
++    artworkUrl: artwork?.startsWith('http') ? artwork : undefined,
++    playing: st.isPlaying,
++    buffering: st.isBuffering,
++    durationMs: Math.round((st.durationSec || song?.duration || 0) * 1000),
++  };
++  const positionMs = Math.round(st.positionSec * 1000);
++  const key = JSON.stringify(track);
++  // The watch walks the position on by itself: only a seek is news.
++  const walked = sent.positionMs + (sent.playing ? Date.now() - sent.at : 0);
++  if (!force && key === lastKey && Math.abs(positionMs - walked) < SEEK_JUMP_MS) return;
++  try {
++    native.sendNow(watch.nodeId, JSON.stringify({ ...track, positionMs }));
++    lastKey = key;
++    sent = { positionMs, at: Date.now(), playing: track.playing && !track.buffering };
++  } catch {
++    // The watch went out of reach: its next hello gets the state again.
++  }
++}
++
++async function playAlbum(albumId: string, songId?: string): Promise<void> {
++  // The album screen's own query, so an album already open is not asked twice.
++  const { album, songs } = await queryClient.fetchQuery({
++    queryKey: ['album', albumId],
++    queryFn: () => data.getAlbum(albumId),
++  });
++  if (songs.length === 0) return;
++  const index = Math.max(0, songs.findIndex((s) => s.id === songId));
++  await usePlayerStore.getState().playQueue(songs, index, album.name, `/album/${albumId}`);
++}
++
++function run(command: WearCommand): void {
++  const player = usePlayerStore.getState();
++  switch (command.action) {
++    case 'toggle':
++      player.toggle();
++      break;
++    case 'next':
++      player.next();
++      break;
++    case 'previous':
++      player.previous();
++      break;
++    case 'stop':
++      void player.stopAndClear();
++      break;
++    case 'playAlbum':
++      // What failed shows on the watch as nothing having changed.
++      playAlbum(command.albumId, command.songId).catch(() => {});
++      break;
++  }
++}
++
++let started = false;
++
++/** Once, at startup. On iOS, or on a build without the module, does nothing. */
++export function initWearRemote(): void {
++  if (!native?.sendNow || started) return;
++  started = true;
++
++  native.addListener('command', ({ nodeId, json }) => {
++    let command: WearCommand;
++    try {
++      command = JSON.parse(json) as WearCommand;
++    } catch {
++      return;
++    }
++    if (command.action === 'bye') {
++      if (watch?.nodeId === nodeId) watch = null;
++      return;
++    }
++    watch = { nodeId, until: Date.now() + LOOKING_MS };
++    run(command);
++    // Always an answer, changed or not: it is how the watch knows we are here.
++    push(true);
++  });
++  usePlayerStore.subscribe(() => push(false));
 +}
 -- 
 2.43.0

@@ -8,7 +8,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.juananzzz.resonus.wear.data.Song
+import com.juananzzz.resonus.wear.data.Album
 import com.juananzzz.resonus.wear.data.SubsonicClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -29,21 +29,23 @@ data class NowPlaying(
     val hasItem: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
+    /** Why there is nothing to show or press, when it is not just silence. */
+    val notice: String? = null,
 ) {
     val progress: Float
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 }
 
 /**
- * The UI's handle on [PlaybackService], through a MediaController. Later the
- * same interface can be backed by the phone (remote mode), and the screens
- * will not know the difference.
+ * Standalone mode: the UI's handle on [PlaybackService], through a
+ * MediaController. [PhonePlayer] is the same for the phone, and the screens
+ * do not know the difference.
  */
-class PlayerConnection(private val context: Context, private val scope: CoroutineScope) {
+class PlayerConnection(private val context: Context, private val scope: CoroutineScope) : PlaybackSource {
     private var controller: MediaController? = null
     private var connecting: kotlinx.coroutines.Job? = null
     private val _state = MutableStateFlow(NowPlaying())
-    val state: StateFlow<NowPlaying> = _state.asStateFlow()
+    override val state: StateFlow<NowPlaying> = _state.asStateFlow()
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = publish(player)
@@ -74,9 +76,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         controller = null
     }
 
-    fun playAlbum(client: SubsonicClient, songs: List<Song>, startIndex: Int = 0) {
+    override fun playAlbum(client: SubsonicClient, album: Album, startIndex: Int) {
         val c = controller ?: return
-        val items = songs.map { song ->
+        val items = album.song.map { song ->
             MediaItem.Builder()
                 .setMediaId(song.id)
                 .setUri(client.streamUrl(song.id))
@@ -95,16 +97,15 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         c.play()
     }
 
-    fun toggle() {
+    override fun toggle() {
         val c = controller ?: return
         if (c.isPlaying) c.pause() else c.play()
     }
 
-    fun next() { controller?.seekToNextMediaItem() }
-    fun previous() { controller?.seekToPrevious() }
+    override fun next() { controller?.seekToNextMediaItem() }
+    override fun previous() { controller?.seekToPrevious() }
 
-    /** Long press on play, as in Resonus: stop and clear the queue. */
-    fun stopAndClear() {
+    override fun stopAndClear() {
         controller?.run { stop(); clearMediaItems() }
     }
 

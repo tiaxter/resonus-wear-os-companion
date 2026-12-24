@@ -192,7 +192,7 @@ fun LibraryRow(
  * The two halves share the width equally, so neither label pushes the other out.
  */
 @Composable
-fun SourceToggle(watchActive: Boolean, phoneAvailable: Boolean, onSelect: (watch: Boolean) -> Unit) {
+fun SourceToggle(onPhone: Boolean, onSelect: (phone: Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -201,8 +201,8 @@ fun SourceToggle(watchActive: Boolean, phoneAvailable: Boolean, onSelect: (watch
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Segment("Telefono", Glyph.Phone, on = !watchActive, enabled = phoneAvailable, modifier = Modifier.weight(1f)) { onSelect(false) }
-        Segment("Orologio", Glyph.Cloud, on = watchActive, enabled = true, modifier = Modifier.weight(1f)) { onSelect(true) }
+        Segment("Telefono", Glyph.Phone, on = onPhone, modifier = Modifier.weight(1f)) { onSelect(true) }
+        Segment("Orologio", Glyph.Cloud, on = !onPhone, modifier = Modifier.weight(1f)) { onSelect(false) }
     }
 }
 
@@ -212,7 +212,6 @@ private fun Segment(
     label: String,
     glyph: Glyph,
     on: Boolean,
-    enabled: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -220,10 +219,9 @@ private fun Segment(
     val ink = if (on) ResonusColors.OnAccent else ResonusColors.TextSecondary
     Column(
         modifier = modifier
-            .alpha(if (enabled) 1f else Opacity.OFF)
             .clip(RoundedCornerShape(theme.radius.lg))
             .background(if (on) theme.accent else androidx.compose.ui.graphics.Color.Transparent)
-            .clickable(enabled = enabled, role = Role.Tab, onClick = onClick)
+            .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = 2.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),

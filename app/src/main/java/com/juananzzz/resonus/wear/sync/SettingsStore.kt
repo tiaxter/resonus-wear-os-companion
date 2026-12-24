@@ -25,6 +25,15 @@ class SettingsStore(context: Context) {
     private val _server = MutableStateFlow(readServer())
     val server: StateFlow<ServerAuth?> = _server.asStateFlow()
 
+    private val _onPhone = MutableStateFlow(prefs.getBoolean(KEY_ON_PHONE, false))
+    /** The source switch: true to control the phone, false to play on the watch. */
+    val onPhone: StateFlow<Boolean> = _onPhone.asStateFlow()
+
+    fun setOnPhone(value: Boolean) {
+        prefs.edit().putBoolean(KEY_ON_PHONE, value).apply()
+        _onPhone.value = value
+    }
+
     fun setTheme(value: ThemeSettings) {
         prefs.edit().putString(KEY_THEME, json.encodeToString(ThemeSettings.serializer(), value)).apply()
         _theme.value = value
@@ -50,5 +59,6 @@ class SettingsStore(context: Context) {
     private companion object {
         const val KEY_THEME = "theme"
         const val KEY_SERVER = "server"
+        const val KEY_ON_PHONE = "onPhone"
     }
 }

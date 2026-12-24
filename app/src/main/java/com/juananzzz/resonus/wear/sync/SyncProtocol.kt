@@ -8,6 +8,10 @@ object SyncProtocol {
     const val PATH_THEME = "/resonus/theme"
     const val PATH_SERVER = "/resonus/server"
 
+    // Remote mode. Messages, not DataItems: they only matter while someone looks.
+    const val PATH_COMMAND = "/resonus/command" // watch to phone, a PhoneCommand
+    const val PATH_NOW = "/resonus/now"         // phone to watch, a PhoneNow
+
     object Theme {
         const val ACCENT = "accent"            // String, #RRGGBB
         const val BORDER_STYLE = "borderStyle" // String, round | pointier

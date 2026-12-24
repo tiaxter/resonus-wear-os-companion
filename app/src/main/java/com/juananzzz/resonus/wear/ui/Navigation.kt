@@ -7,11 +7,11 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.juananzzz.resonus.wear.data.SubsonicClient
-import com.juananzzz.resonus.wear.playback.PlayerConnection
+import com.juananzzz.resonus.wear.playback.PlaybackSource
 import com.juananzzz.resonus.wear.sync.ServerAuth
 
 @Composable
-fun ResonusWearNav(server: ServerAuth?, player: PlayerConnection) {
+fun ResonusWearNav(server: ServerAuth?, player: PlaybackSource, onPhone: Boolean, onSource: (phone: Boolean) -> Unit) {
     AppScaffold {
         if (server == null) {
             SetupScreen()
@@ -24,6 +24,8 @@ fun ResonusWearNav(server: ServerAuth?, player: PlayerConnection) {
                 LibraryScreen(
                     client = client,
                     player = player,
+                    onPhone = onPhone,
+                    onSource = onSource,
                     onAlbum = { nav.navigate("album/${it.id}") },
                     onNowPlaying = { nav.navigate("player") },
                 )
@@ -37,7 +39,7 @@ fun ResonusWearNav(server: ServerAuth?, player: PlayerConnection) {
                 )
             }
             composable("player") {
-                PlayerScreen(player)
+                PlayerScreen(player, onPhone)
             }
         }
     }
