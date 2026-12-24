@@ -1,6 +1,7 @@
 package com.juananzzz.resonus.wear.data
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import com.juananzzz.resonus.wear.R
 import com.juananzzz.resonus.wear.sync.ServerAuth
 import kotlinx.coroutines.CancellationException
@@ -141,13 +142,13 @@ class SubsonicClient(
             .albumList2?.album.orEmpty()
 
     override suspend fun album(id: String): Album =
-        call("getAlbum", mapOf("id" to id)).album ?: throw ServerException(R.string.album_not_found)
+        call("getAlbum", mapOf("id" to id), R.string.album_not_found).album ?: throw ServerException(R.string.album_not_found)
 
     override suspend fun artists(): List<Artist> =
         call("getArtists", emptyMap()).artists?.index.orEmpty().flatMap { it.artist }
 
     override suspend fun artist(id: String): Artist =
-        call("getArtist", mapOf("id" to id)).artist ?: throw ServerException(R.string.artist_not_found)
+        call("getArtist", mapOf("id" to id), R.string.artist_not_found).artist ?: throw ServerException(R.string.artist_not_found)
 
     /**
      * Without the ones Resonus hides too: what a Jam's phones write to each
@@ -158,7 +159,7 @@ class SubsonicClient(
             .filterNot { it.name.startsWith(JAM) || (auth.serverType == "ampache" && it.owner == "System") }
 
     override suspend fun playlist(id: String): Playlist =
-        call("getPlaylist", mapOf("id" to id)).playlist ?: throw ServerException(R.string.playlist_not_found)
+        call("getPlaylist", mapOf("id" to id), R.string.playlist_not_found).playlist ?: throw ServerException(R.string.playlist_not_found)
 
     override suspend fun starredSongs(): List<Song> =
         call("getStarred2", emptyMap()).starred2?.song.orEmpty()
@@ -170,7 +171,7 @@ class SubsonicClient(
         ).searchResult3 ?: SearchResult()
 
     override suspend fun song(id: String): Song =
-        call("getSong", mapOf("id" to id)).song ?: throw ServerException(R.string.song_not_found)
+        call("getSong", mapOf("id" to id), R.string.song_not_found).song ?: throw ServerException(R.string.song_not_found)
 
     override suspend fun setStarred(songId: String, starred: Boolean) {
         call(if (starred) "star" else "unstar", mapOf("id" to songId))
@@ -200,11 +201,17 @@ class SubsonicClient(
     override fun coverArtUrl(coverId: String, size: Int): String =
         url("getCoverArt", mapOf("id" to coverId, "size" to size.toString()))
 
-    private suspend fun call(endpoint: String, extra: Map<String, String>): Body = withContext(Dispatchers.IO) {
+    /** [missing] is what to say when the server does not have it, in place of its own words. */
+    private suspend fun call(
+        endpoint: String,
+        extra: Map<String, String>,
+        @StringRes missing: Int? = null,
+    ): Body = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url(endpoint, extra)).build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw ServerException(R.string.server_error, "HTTP ${response.code}")
             val body = json.decodeFromString(Envelope.serializer(), response.body!!.string()).response
+            if (body.error?.code == NOT_FOUND && missing != null) throw ServerException(missing)
             if (body.status != "ok") throw ServerException(R.string.server_error, body.error?.message)
             body
         }
@@ -234,6 +241,9 @@ class SubsonicClient(
 
     companion object {
         private const val JAM = "__resonus_jam_"
+
+        /** Subsonic's code for "the requested data was not found". */
+        private const val NOT_FOUND = 70
 
         const val API_VERSION = "1.16.1"
         const val CLIENT_NAME = "Resonus Wear"

@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
             ResonusWearTheme(theme) {
                 ResonusWearNav(
                     client = client,
+                    account = app.settings.server,
                     watch = player,
                     phone = phone,
                     onPhone = app.settings.onPhone,
