@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_phone">手机</string>
+    <string name="source_watch">手表</string>
+    <string name="search">搜索</string>
+    <string name="library">音乐库</string>
+    <string name="recently_played">最近播放</string>
+    <string name="most_played">播放最多</string>
+    <string name="recently_added">最近添加</string>
+    <string name="random">随机</string>
+    <string name="show_all">查看全部</string>
+    <string name="playlists">播放列表</string>
+    <string name="favorites">收藏</string>
+    <string name="artists">艺术家</string>
+    <string name="albums">专辑</string>
+    <string name="songs">歌曲</string>
+    <string name="album">专辑</string>
+    <string name="playlist">播放列表</string>
+    <string name="play_shuffled">随机播放</string>
+    <string name="search_label">艺术家、专辑、歌曲</string>
+    <string name="search_prompt">想找什么？</string>
+    <string name="search_change">点按以更改</string>
+    <string name="no_keyboard">键盘不可用</string>
+    <string name="loading">正在加载…</string>
+    <string name="no_albums">暂无专辑</string>
+    <string name="no_playlists">暂无播放列表</string>
+    <string name="no_artists">暂无艺术家</string>
+    <string name="no_songs">暂无歌曲</string>
+    <string name="no_results">无结果</string>
+    <string name="previous">上一首</string>
+    <string name="next">下一首</string>
+    <string name="play">播放</string>
+    <string name="pause">暂停</string>
+    <string name="add_favorite">添加到收藏</string>
+    <string name="remove_favorite">从收藏中移除</string>
+    <string name="nothing_playing">当前没有播放</string>
+    <string name="more">更多</string>
+    <string name="queue">播放队列</string>
+    <string name="queue_empty">播放队列为空</string>
+    <string name="shuffle">随机播放</string>
+    <string name="repeat">重复播放</string>
+    <string name="on">开启</string>
+    <string name="off">关闭</string>
+    <string name="repeat_one">当前歌曲</string>
+    <string name="repeat_all">整个队列</string>
+    <string name="start_radio">开启电台</string>
+    <string name="similar_songs">相似歌曲</string>
+    <string name="go_to_album">查看专辑</string>
+    <string name="go_to_artist">查看艺术家</string>
+    <string name="sleep_timer">睡眠定时器</string>
+    <string name="sleep_in">%1$d 分钟后</string>
+    <string name="sleep_song_end">本曲结束</string>
+    <string name="turn_off">关闭</string>
+    <string name="phone_connecting">正在连接手机…</string>
+    <string name="phone_closed">请在手机上打开 Resonus</string>
+    <string name="phone_unreachable">手机上的 Resonus 没有响应</string>
+    <string name="setup">请在手机上打开 Resonus 并登录你的服务器，手表会自动同步。</string>
+    <string name="no_radio">未找到相似歌曲</string>
+    <string name="cannot_play">无法播放</string>
+    <string name="cannot_favorite">无法更新收藏</string>
+    <string name="server_unreachable">无法连接到服务器</string>
+    <string name="server_error">服务器错误</string>
+    <string name="session_expired">登录会话已过期，请在手机上重新登录</string>
+    <string name="album_not_found">未找到专辑</string>
+    <string name="artist_not_found">未找到艺术家</string>
+    <string name="playlist_not_found">未找到播放列表</string>
+    <string name="song_not_found">未找到歌曲</string>
+    <plurals name="album_count">
+        <item quantity="other">%1$d张专辑</item>
+    </plurals>
+    <plurals name="song_count">
+        <item quantity="other">%1$d首歌曲</item>
+    </plurals>
+    <plurals name="minute_count">
+        <item quantity="other">%1$d 分钟</item>
+    </plurals>
+</resources>

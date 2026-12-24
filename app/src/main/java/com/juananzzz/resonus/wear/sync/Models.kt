@@ -9,6 +9,8 @@ data class ThemeSettings(
     val accent: Long = 0xFF1DB954,
     val borderStyle: BorderStyle = BorderStyle.Round,
     val textScale: Float = 1f,
+    /** The one Resonus is in on the phone, as a tag. Null for the watch's own. */
+    val language: String? = null,
 )
 
 @Serializable

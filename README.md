@@ -37,6 +37,8 @@ src/lib/wearSync.ts  ── subscribe ──►  modules/wear-sync (Expo)
 
 Theme and server are DataItems, not messages: the system keeps them and delivers them when the watch reconnects. The contract (paths and keys) is in `sync/SyncProtocol.kt` here and in `WearSyncModule.kt` on the phone.
 
+The theme brings the language too: the one Resonus is in on the phone, or the watch's own until a phone says.
+
 Remote control uses messages, both JSON: the watch sends `/resonus/command` (`PhoneCommand`) and the phone answers with `/resonus/now` (`PhoneNow`), only while the watch app is on screen. The cover of what is playing comes as a picture, on `/resonus/cover`. To browse, the watch's `ask` command carries a Subsonic endpoint and its parameters, and `/resonus/answer` brings back what the server would have said (`PhoneLibrary` here, `src/lib/wearLibrary.ts` on the phone). On the phone, `src/lib/wearRemote.ts` carries the commands out.
 
 ## The important constraint: same signature
@@ -47,7 +49,7 @@ The Data Layer only connects the two halves of the **same app**: same `applicati
 2. Sign the phone and watch apps with the same key. For debug builds, building both on the same machine is not enough: Resonus uses the Expo template's `debug.keystore` (`android/app/debug.keystore`), the watch app uses Android Studio's (`~/.android/debug.keystore`). For the watch app, pass the key with `RESONUS_KEYSTORE`, `RESONUS_KEYSTORE_PASSWORD`, `RESONUS_KEY_ALIAS`, `RESONUS_KEY_PASSWORD`.
 3. The Resonus APK downloaded from GitHub is signed by its author: syncing does not work with that one. Alternatively, you can propose the patch to the author, who would then sign both apps.
 
-The app still works without the phone, but it stays on the "Apri Resonus sul telefono" ("Open Resonus on your phone") screen until it receives a server.
+The app still works without the phone, but it stays on the "Open Resonus on your phone" screen until it receives a server.
 
 ## Building
 
@@ -78,11 +80,21 @@ app/src/main/java/com/juananzzz/resonus/wear/
   ui/                      Navigation, LibraryScreens, PlayerScreens, Screens (shared), Components
 ```
 
+## Translating
+
+The texts are in `app/src/main/res/values/strings.xml`, in English, with one folder beside it for each language Resonus has: `values-it`, `values-de` and so on. `values-pt` answers for every Portuguese. A text missing from a language shows in English.
+
+- Where the phone app has the same words (`src/i18n/locales` there), use them: people see both.
+- Keep them short. A row is about 20 letters wide on a watch, and the "Phone" / "Watch" switch half of that.
+- Leave `%1$d` where the number goes, and write apostrophes as `\'`.
+- `quantity` is the language's own plural forms: few, many and other in Russian, only other in Chinese.
+
+For a new language, add its folder here and the language on the phone.
+
 ## Next steps
 
 1. Starting Resonus on the phone from the watch when it is closed.
 2. Downloads for offline listening.
 3. Tile and complication with the monochrome icon.
-4. Strings in `strings.xml` and translations (they are currently in Italian in the code).
 
 Icons: Phosphor (MIT), same subset as Resonus. Project license: GPL-3.0, like Resonus.

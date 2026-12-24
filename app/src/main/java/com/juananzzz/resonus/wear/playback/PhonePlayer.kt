@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.SystemClock
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
+import com.juananzzz.resonus.wear.R
 import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.data.SongList
 import com.juananzzz.resonus.wear.sync.PhoneCommand
@@ -37,14 +38,14 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
     private val nodes = Wearable.getNodeClient(context.applicationContext)
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val _state = MutableStateFlow(NowPlaying(notice = CONNECTING))
+    private val _state = MutableStateFlow(NowPlaying(notice = R.string.phone_connecting))
     override val state: StateFlow<NowPlaying> = _state.asStateFlow()
 
     private val _queue = MutableStateFlow<List<QueueItem>?>(null)
     override val queue: StateFlow<List<QueueItem>?> = _queue.asStateFlow()
 
-    private val _problems = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    override val problems: SharedFlow<String> = _problems.asSharedFlow()
+    private val _problems = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    override val problems: SharedFlow<Int> = _problems.asSharedFlow()
 
     /** The phone's last word, and when it came: the position walks on from there. */
     private var heard: PhoneNow? = null
@@ -66,15 +67,15 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
         now.queue?.let { _queue.value = it }
         when {
             now.failed == null -> {}
-            now.failed == "radio" -> _problems.tryEmit(PlaybackSource.NO_RADIO)
-            now.failed.startsWith("play") -> _problems.tryEmit(PlaybackSource.CANNOT_PLAY)
+            now.failed == "radio" -> _problems.tryEmit(R.string.no_radio)
+            now.failed.startsWith("play") -> _problems.tryEmit(R.string.cannot_play)
         }
         publish()
     }
 
     /** Follows the phone until cancelled: while the app is on screen in remote mode. */
     suspend fun listen() {
-        _state.value = NowPlaying(notice = CONNECTING)
+        _state.value = NowPlaying(notice = R.string.phone_connecting)
         heard = null
         _queue.value = null
         messages.addListener(listener)
@@ -147,7 +148,7 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
 
     private fun lost() {
         heard = null
-        _state.value = NowPlaying(notice = UNREACHABLE)
+        _state.value = NowPlaying(notice = R.string.phone_unreachable)
     }
 
     private suspend fun keepCover(message: ByteArray) {
@@ -172,7 +173,7 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
     private fun publish() {
         val now = heard ?: return
         if (now.closed || !now.active) {
-            _state.value = NowPlaying(notice = if (now.closed) CLOSED else null)
+            _state.value = NowPlaying(notice = if (now.closed) R.string.phone_closed else null)
             return
         }
         val walked = if (now.playing && !now.buffering) SystemClock.elapsedRealtime() - heardAt else 0
@@ -214,9 +215,5 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
         /** Well under the minute after which the phone stops talking to us. */
         const val HELLO_EVERY_MS = 15_000L
         const val ANSWER_MS = 5_000L
-
-        const val CONNECTING = "Mi collego al telefono…"
-        const val CLOSED = "Apri Resonus sul telefono"
-        const val UNREACHABLE = "Resonus sul telefono non risponde"
     }
 }

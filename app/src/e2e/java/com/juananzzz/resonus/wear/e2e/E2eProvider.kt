@@ -9,6 +9,8 @@ import android.net.Uri
 import android.os.Bundle
 import com.juananzzz.resonus.wear.ResonusWearApp
 import com.juananzzz.resonus.wear.sync.ServerAuth
+import com.juananzzz.resonus.wear.sync.SettingsStore
+import com.juananzzz.resonus.wear.sync.ThemeSettings
 import kotlin.concurrent.thread
 
 /**
@@ -21,6 +23,8 @@ class E2eProvider : ContentProvider() {
     private val server = FakeSubsonic()
 
     override fun onCreate(): Boolean {
+        // The flows look for texts in Italian, whatever the watch is set to.
+        SettingsStore(context!!).setTheme(ThemeSettings(language = "it"))
         // Opening a socket is not allowed on the main thread, waiting for it is.
         thread { server.start() }.join()
         (context!!.applicationContext as Application).registerActivityLifecycleCallbacks(

@@ -1,6 +1,7 @@
 package com.juananzzz.resonus.wear.data
 
 import android.net.Uri
+import com.juananzzz.resonus.wear.R
 import com.juananzzz.resonus.wear.sync.ServerAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -196,8 +197,8 @@ class JellyfinClient(private val auth: ServerAuth, private val http: OkHttpClien
                 .method(method, if (method == "POST") ByteArray(0).toRequestBody() else null)
                 .build()
             http.newCall(request).execute().use { response ->
-                if (response.code == 401) throw ServerException("Sessione scaduta: accedi di nuovo dal telefono")
-                if (!response.isSuccessful) throw ServerException("HTTP ${response.code}")
+                if (response.code == 401) throw ServerException(R.string.session_expired)
+                if (!response.isSuccessful) throw ServerException(R.string.server_error, "HTTP ${response.code}")
                 response.body!!.string()
             }
         }

@@ -34,6 +34,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +47,7 @@ import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import coil3.compose.AsyncImage
+import com.juananzzz.resonus.wear.R
 import com.juananzzz.resonus.wear.playback.NowPlaying
 import com.juananzzz.resonus.wear.playback.PlaybackSource
 import com.juananzzz.resonus.wear.playback.Repeat
@@ -155,10 +158,10 @@ fun PlayerScreen(
                 if (level != null) {
                     Overline("${(level * 100).roundToInt()}%", Glyph.Speaker, on = true)
                 } else {
-                    Overline(if (onPhone) "Telefono" else "Orologio", if (onPhone) Glyph.Phone else Glyph.Cloud)
+                    Overline(stringResource(if (onPhone) R.string.source_phone else R.string.source_watch), if (onPhone) Glyph.Phone else Glyph.Cloud)
                 }
                 Text(
-                    now.title.ifEmpty { now.notice ?: "Niente in riproduzione" },
+                    now.title.ifEmpty { stringResource(now.notice ?: R.string.nothing_playing) },
                     style = theme.type.trackTitle,
                     color = ResonusColors.Text,
                     textAlign = TextAlign.Center,
@@ -179,14 +182,14 @@ fun PlayerScreen(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                     modifier = Modifier.padding(top = Spacing.xs),
                 ) {
-                    IconTarget(Glyph.SkipBack, Sizes.iconSkip, "Precedente", player::previous, enabled = now.hasItem)
+                    IconTarget(Glyph.SkipBack, Sizes.iconSkip, stringResource(R.string.previous), player::previous, enabled = now.hasItem)
                     PlayButton(
                         playing = now.isPlaying,
                         buffering = now.isBuffering,
                         onClick = player::toggle,
                         onLongClick = player::stopAndClear,
                     )
-                    IconTarget(Glyph.SkipForward, Sizes.iconSkip, "Successivo", player::next, enabled = now.hasItem)
+                    IconTarget(Glyph.SkipForward, Sizes.iconSkip, stringResource(R.string.next), player::next, enabled = now.hasItem)
                 }
                 // Two and no more: this low the circle is about 100 dp wide.
                 Row {
@@ -194,12 +197,12 @@ fun PlayerScreen(
                     IconTarget(
                         if (favorite) Glyph.HeartFill else Glyph.Heart,
                         Sizes.iconControl,
-                        if (favorite) "Togli dai preferiti" else "Aggiungi ai preferiti",
+                        stringResource(if (favorite) R.string.remove_favorite else R.string.add_favorite),
                         player::toggleFavorite,
                         tint = if (favorite) theme.accent else ResonusColors.Text,
                         enabled = now.favorite != null,
                     )
-                    IconTarget(Glyph.More, Sizes.iconControl, "Altro", onMenu, enabled = now.hasItem)
+                    IconTarget(Glyph.More, Sizes.iconControl, stringResource(R.string.more), onMenu, enabled = now.hasItem)
                 }
             }
         }
@@ -211,6 +214,7 @@ fun PlayerScreen(
 fun CoverScreen(player: PlaybackSource, onClose: () -> Unit) {
     val now by player.state.collectAsStateWithLifecycle()
     val current by rememberUpdatedState(player)
+    val press = stringResource(if (now.isPlaying) R.string.pause else R.string.play)
     Box(
         Modifier
             .fillMaxSize()
@@ -221,7 +225,7 @@ fun CoverScreen(player: PlaybackSource, onClose: () -> Unit) {
             }
             .semantics {
                 contentDescription = "${now.title}, ${now.artist}"
-                onClick(label = if (now.isPlaying) "Pausa" else "Riproduci") {
+                onClick(label = press) {
                     current.toggle()
                     true
                 }
@@ -263,14 +267,15 @@ fun CoverScreen(player: PlaybackSource, onClose: () -> Unit) {
     }
 }
 
+@Composable
 private fun sleepLabel(now: NowPlaying): String? {
     val endsAt = now.sleepEndsAt
     return when {
         endsAt != null -> {
             val minutes = ceil((endsAt - System.currentTimeMillis()) / 60_000.0).toInt().coerceAtLeast(1)
-            "Tra $minutes min"
+            stringResource(R.string.sleep_in, minutes)
         }
-        now.sleepAtSongEnd -> "A fine brano"
+        now.sleepAtSongEnd -> stringResource(R.string.sleep_song_end)
         else -> null
     }
 }
@@ -286,52 +291,60 @@ fun MenuScreen(
     onDone: () -> Unit,
 ) {
     val now by player.state.collectAsStateWithLifecycle()
-    ListScreen("Altro") {
-        item { ActionRow(Glyph.Queue, "Coda", onQueue) }
+    ListScreen(stringResource(R.string.more)) {
+        item { ActionRow(Glyph.Queue, stringResource(R.string.queue), onQueue) }
         item {
             ActionRow(
                 Glyph.Shuffle,
-                "Casuale",
+                stringResource(R.string.shuffle),
                 player::toggleShuffle,
-                subtitle = if (now.shuffle) "Attivo" else "Non attivo",
+                subtitle = stringResource(if (now.shuffle) R.string.on else R.string.off),
                 on = now.shuffle,
             )
         }
         item {
             ActionRow(
                 if (now.repeat == Repeat.One) Glyph.RepeatOnce else Glyph.Repeat,
-                "Ripeti",
+                stringResource(R.string.repeat),
                 player::cycleRepeat,
-                subtitle = when (now.repeat) {
-                    Repeat.Off -> "Non attivo"
-                    Repeat.One -> "Questo brano"
-                    Repeat.All -> "Tutta la coda"
-                },
+                subtitle = stringResource(
+                    when (now.repeat) {
+                        Repeat.Off -> R.string.off
+                        Repeat.One -> R.string.repeat_one
+                        Repeat.All -> R.string.repeat_all
+                    },
+                ),
                 on = now.repeat != Repeat.Off,
             )
         }
         item {
             val sleep = sleepLabel(now)
-            ActionRow(Glyph.Moon, "Timer", onSleep, subtitle = sleep ?: "Non attivo", on = sleep != null)
+            ActionRow(
+                Glyph.Moon,
+                stringResource(R.string.sleep_timer),
+                onSleep,
+                subtitle = sleep ?: stringResource(R.string.off),
+                on = sleep != null,
+            )
         }
         if (now.songId != null) {
             item {
                 ActionRow(
                     Glyph.Sparkle,
-                    "Avvia radio",
+                    stringResource(R.string.start_radio),
                     onClick = {
                         player.startRadio()
                         onDone()
                     },
-                    subtitle = "Brani simili",
+                    subtitle = stringResource(R.string.similar_songs),
                 )
             }
         }
         now.albumId?.let { id ->
-            item { ActionRow(Glyph.Vinyl, "Vai all'album", { onAlbum(id) }) }
+            item { ActionRow(Glyph.Vinyl, stringResource(R.string.go_to_album), { onAlbum(id) }) }
         }
         now.artistId?.let { id ->
-            item { ActionRow(Glyph.Person, "Vai all'artista", { onArtist(id) }) }
+            item { ActionRow(Glyph.Person, stringResource(R.string.go_to_artist), { onArtist(id) }) }
         }
     }
 }
@@ -343,11 +356,11 @@ fun QueueScreen(player: PlaybackSource) {
     val queue by player.queue.collectAsStateWithLifecycle()
     // The phone sends it only when asked, so again whenever it moves on.
     LaunchedEffect(player, now.songId, now.title, now.shuffle) { player.refreshQueue() }
-    ListScreen("Coda") {
+    ListScreen(stringResource(R.string.queue)) {
         val songs = queue
         when {
-            songs == null -> item { Message(now.notice ?: "Carico…") }
-            songs.isEmpty() -> item { Message("Niente in coda") }
+            songs == null -> item { Message(stringResource(now.notice ?: R.string.loading)) }
+            songs.isEmpty() -> item { Message(stringResource(R.string.queue_empty)) }
             else -> items(songs.size) { position ->
                 val song = songs[position]
                 LibraryRow(
@@ -368,13 +381,13 @@ private val SLEEP_MINUTES = listOf(15, 30, 45, 60)
 @Composable
 fun SleepScreen(player: PlaybackSource, onDone: () -> Unit) {
     val now by player.state.collectAsStateWithLifecycle()
-    ListScreen("Timer") {
-        val sleep = sleepLabel(now)
+    val sleep = sleepLabel(now)
+    ListScreen(stringResource(R.string.sleep_timer)) {
         if (sleep != null) {
             item {
                 ActionRow(
                     Glyph.Moon,
-                    "Disattiva",
+                    stringResource(R.string.turn_off),
                     onClick = {
                         player.sleepIn(0)
                         onDone()
@@ -388,7 +401,7 @@ fun SleepScreen(player: PlaybackSource, onDone: () -> Unit) {
             val minutes = SLEEP_MINUTES[index]
             ActionRow(
                 Glyph.Moon,
-                "$minutes minuti",
+                pluralStringResource(R.plurals.minute_count, minutes, minutes),
                 onClick = {
                     player.sleepIn(minutes)
                     onDone()
@@ -398,7 +411,7 @@ fun SleepScreen(player: PlaybackSource, onDone: () -> Unit) {
         item {
             ActionRow(
                 Glyph.Moon,
-                "A fine brano",
+                stringResource(R.string.sleep_song_end),
                 onClick = {
                     player.sleepAtSongEnd()
                     onDone()

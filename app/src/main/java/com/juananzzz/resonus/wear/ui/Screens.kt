@@ -1,5 +1,6 @@
 package com.juananzzz.resonus.wear.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,23 +13,28 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Text
+import com.juananzzz.resonus.wear.R
 import com.juananzzz.resonus.wear.data.MusicServer
+import com.juananzzz.resonus.wear.data.ServerException
 import com.juananzzz.resonus.wear.theme.Resonus
 import com.juananzzz.resonus.wear.theme.ResonusColors
 import com.juananzzz.resonus.wear.theme.Spacing
 import kotlinx.coroutines.CancellationException
+import java.io.IOException
 
 /** Something that loads: what it gives, or why it did not. */
 sealed interface Loaded<out T> {
     data object Loading : Loaded<Nothing>
     data class Ok<T>(val value: T) : Loaded<T>
-    data class Failed(val message: String) : Loaded<Nothing>
+    /** [told] is the server's own words, when it had any: better than [text]. */
+    data class Failed(@StringRes val text: Int, val told: String? = null) : Loaded<Nothing>
 }
 
 /**
@@ -53,7 +59,13 @@ fun <T : Any> load(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (known == null) value = Loaded.Failed(e.message ?: "Server non raggiungibile")
+            if (known == null) {
+                value = when (e) {
+                    is ServerException -> Loaded.Failed(e.text, e.told)
+                    is IOException -> Loaded.Failed(R.string.server_unreachable)
+                    else -> Loaded.Failed(R.string.server_error)
+                }
+            }
         }
     }
 }
@@ -78,8 +90,8 @@ fun <T : Any> TransformingLazyColumnScope.whenLoaded(
     content: TransformingLazyColumnScope.(T) -> Unit,
 ) {
     when (state) {
-        Loaded.Loading -> item { Message("Carico…") }
-        is Loaded.Failed -> item { Message(state.message) }
+        Loaded.Loading -> item { Message(stringResource(R.string.loading)) }
+        is Loaded.Failed -> item { Message(state) }
         is Loaded.Ok -> content(state.value)
     }
 }
@@ -121,6 +133,9 @@ fun Message(text: String) {
     )
 }
 
+@Composable
+fun Message(failed: Loaded.Failed) = Message(failed.told ?: stringResource(failed.text))
+
 /** No server yet: the phone hands it over, nothing to type on the wrist. */
 @Composable
 fun SetupScreen() {
@@ -134,7 +149,7 @@ fun SetupScreen() {
     ) {
         Overline("Resonus", null, on = true)
         Text(
-            "Apri Resonus sul telefono e accedi al tuo server: l'orologio lo riceve da solo.",
+            stringResource(R.string.setup),
             style = Resonus.theme.type.artist,
             color = ResonusColors.Text,
             textAlign = TextAlign.Center,

@@ -13,8 +13,8 @@ interface PlaybackSource {
     /** From the current song on. Null until it is known: see [refreshQueue]. */
     val queue: StateFlow<List<QueueItem>?>
 
-    /** Things that went wrong and that nothing on screen would tell. */
-    val problems: SharedFlow<String>
+    /** Things that went wrong and that nothing on screen would tell: string resources. */
+    val problems: SharedFlow<Int>
 
     /** [shuffled] deals the list once, and leaves the shuffle mode as it is. */
     fun play(client: MusicServer, list: SongList, startIndex: Int = 0, shuffled: Boolean = false)
@@ -45,10 +45,6 @@ interface PlaybackSource {
     fun jumpTo(item: QueueItem)
 
     companion object {
-        const val NO_RADIO = "Nessun brano simile trovato"
-        const val CANNOT_PLAY = "Riproduzione non riuscita"
-        const val CANNOT_FAVORITE = "Preferiti non aggiornati"
-
         /** As much of the queue as anyone scrolls through on a wrist. */
         const val QUEUE_ITEMS = 50
     }
