@@ -1,0 +1,14 @@
+appId: com.juananzzz.resonus.e2e
+name: "Riproduce e mette in pausa (con le cuffie)"
+tags:
+  - headphones
+---
+# Without headphones the app never starts to play, so there is no pause.
+- runFlow: ../subflows/play-aurora.yaml
+- extendedWaitUntil:
+    visible: "Pausa"
+    timeout: 15000
+- tapOn: "Pausa"
+- assertVisible: "Riproduci"
+- tapOn: "Riproduci"
+- assertVisible: "Pausa"

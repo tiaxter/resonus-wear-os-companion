@@ -1,0 +1,17 @@
+appId: com.juananzzz.resonus.e2e
+name: "La copertina a tutto schermo risponde ai gesti"
+---
+- runFlow: ../subflows/play-aurora.yaml
+- swipe:
+    start: "50%, 30%"
+    end: "50%, 80%"
+- assertVisible: "Alba, Nina Costa"
+- assertNotVisible: "Successivo"
+# Twice: the next song.
+- doubleTapOn: "Alba, Nina Costa"
+- assertVisible: "Vento, Nina Costa"
+- swipe:
+    start: "50%, 80%"
+    end: "50%, 30%"
+- assertVisible: "Successivo"
+- assertVisible: "Vento"

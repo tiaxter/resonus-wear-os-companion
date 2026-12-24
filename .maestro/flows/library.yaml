@@ -1,0 +1,65 @@
+appId: com.juananzzz.resonus.e2e
+name: "La libreria si sfoglia per playlist, preferiti, artisti e album"
+---
+- runFlow: ../subflows/open.yaml
+- scrollUntilVisible:
+    element: "Libreria"
+    centerElement: true
+- tapOn: "Libreria"
+
+- tapOn: "Playlist"
+- assertVisible: "3 brani"
+- scrollUntilVisible:
+    element: "Da riempire"
+    centerElement: true
+- tapOn: "Da riempire"
+- assertVisible: "Nessun brano"
+- back
+- scrollUntilVisible:
+    element: "Corsa"
+    direction: UP
+    centerElement: true
+- tapOn: "Corsa"
+- assertVisible: "Riproduci in ordine casuale"
+- scrollUntilVisible:
+    element: "Tram"
+- scrollUntilVisible:
+    element: "Ombra"
+- back
+- back
+
+- scrollUntilVisible:
+    element: "Preferiti"
+    centerElement: true
+- tapOn: "Preferiti"
+- scrollUntilVisible:
+    element: "Neon"
+- back
+
+- scrollUntilVisible:
+    element: "Artisti"
+    centerElement: true
+- tapOn: "Artisti"
+- assertVisible: "Nina Costa"
+- scrollUntilVisible:
+    element: "I Fari"
+    centerElement: true
+- tapOn: "I Fari"
+- assertVisible: "Città di vetro"
+- scrollUntilVisible:
+    element: "Deserto blu"
+    centerElement: true
+- tapOn: "Deserto blu"
+- scrollUntilVisible:
+    element: "Duna"
+- back
+- back
+- back
+
+- scrollUntilVisible:
+    element: "Album"
+    centerElement: true
+- tapOn: "Album"
+- assertVisible: "Aurora"
+- scrollUntilVisible:
+    element: "Eclissi"

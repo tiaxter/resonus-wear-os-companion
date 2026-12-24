@@ -1,0 +1,37 @@
+appId: com.juananzzz.resonus.e2e
+name: "Home mostra gli scaffali e apre gli album"
+---
+- runFlow: ../subflows/open.yaml
+- assertVisible: "Telefono"
+- assertVisible: "Orologio"
+- scrollUntilVisible:
+    element: "Ascoltati di recente"
+- scrollUntilVisible:
+    element: "Bassa marea"
+- scrollUntilVisible:
+    element: "Più ascoltati"
+- scrollUntilVisible:
+    element: "Città di vetro"
+- scrollUntilVisible:
+    element: "Aggiunti di recente"
+# Only the shelf with more than three albums has it.
+- scrollUntilVisible:
+    element: "Mostra tutti"
+    centerElement: true
+- tapOn: "Mostra tutti"
+- assertVisible: "Aggiunti di recente"
+- assertNotVisible: "Mostra tutti"
+- scrollUntilVisible:
+    element: "Aurora"
+    centerElement: true
+- tapOn: "Aurora"
+- assertVisible: "Riproduci in ordine casuale"
+# Back twice: the list, then Home where it was left.
+- back
+- assertVisible: "Aurora"
+- back
+- assertVisible: "Mostra tutti"
+- scrollUntilVisible:
+    element: "Casuali"
+- scrollUntilVisible:
+    element: "Deserto blu"

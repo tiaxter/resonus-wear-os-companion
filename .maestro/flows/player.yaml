@@ -1,0 +1,29 @@
+appId: com.juananzzz.resonus.e2e
+name: "Il player cambia brano, si svuota e torna in Home"
+---
+- runFlow: ../subflows/play-aurora.yaml
+- tapOn: "Successivo"
+- assertVisible: "Vento"
+# Past the first seconds of a song this only goes back to its start.
+- repeat:
+    while:
+      notVisible: "Alba"
+    times: 3
+    commands:
+      - tapOn: "Precedente"
+- assertVisible: "Alba"
+
+# Home shows what is on, and leads back to it.
+- swipe:
+    start: "50%, 80%"
+    end: "50%, 30%"
+- scrollUntilVisible:
+    element: "Alba"
+    direction: UP
+    centerElement: true
+- tapOn: "Alba"
+- assertVisible: "Successivo"
+
+# Long press on play: stop and clear.
+- longPressOn: "Riproduci|Pausa"
+- assertVisible: "Niente in riproduzione"

@@ -1,0 +1,19 @@
+appId: com.juananzzz.resonus.e2e
+name: "Altro porta all'album e all'artista"
+---
+- runFlow: ../subflows/play-aurora.yaml
+- runFlow: ../subflows/open-menu.yaml
+- scrollUntilVisible:
+    element: "Vai all'album"
+    centerElement: true
+- tapOn: "Vai all'album"
+- assertVisible: "Aurora"
+- assertVisible: "Riproduci in ordine casuale"
+- back
+- scrollUntilVisible:
+    element: "Vai all'artista"
+    centerElement: true
+- tapOn: "Vai all'artista"
+- assertVisible: "Nina Costa"
+- scrollUntilVisible:
+    element: "Bassa marea"

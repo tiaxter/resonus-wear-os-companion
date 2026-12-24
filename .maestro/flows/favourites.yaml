@@ -1,0 +1,27 @@
+appId: com.juananzzz.resonus.e2e
+name: "Il cuore aggiunge ai preferiti e li toglie"
+---
+- runFlow: ../subflows/play-aurora.yaml
+- tapOn: "Aggiungi ai preferiti"
+- assertVisible: "Togli dai preferiti"
+# The server knows too: it is in the library's favourites.
+- swipe:
+    start: "50%, 80%"
+    end: "50%, 30%"
+- scrollUntilVisible:
+    element: "Libreria"
+    direction: UP
+    centerElement: true
+- tapOn: "Libreria"
+- scrollUntilVisible:
+    element: "Preferiti"
+    centerElement: true
+- tapOn: "Preferiti"
+- scrollUntilVisible:
+    element: "Alba"
+    centerElement: true
+- tapOn: "Alba"
+- tapOn: "Togli dai preferiti"
+- assertVisible: "Aggiungi ai preferiti"
+- back
+- assertNotVisible: "Alba"

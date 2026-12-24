@@ -1,0 +1,33 @@
+appId: com.juananzzz.resonus.e2e
+name: "La coda salta a un brano e la radio la sostituisce"
+---
+- runFlow: ../subflows/play-aurora.yaml
+- runFlow: ../subflows/open-menu.yaml
+- tapOn: "Coda"
+- assertVisible: "Alba"
+- scrollUntilVisible:
+    element: "Sale"
+    centerElement: true
+- tapOn: "Sale"
+# What was before it is gone from the list.
+- assertNotVisible: "Vento"
+- back
+- back
+- assertVisible: "Successivo"
+- assertVisible: "Sale"
+
+- runFlow: ../subflows/open-menu.yaml
+- scrollUntilVisible:
+    element: "Avvia radio"
+    centerElement: true
+- tapOn: "Avvia radio"
+# The song goes on, with others like it after it.
+- assertVisible: "Successivo"
+- assertVisible: "Sale"
+- runFlow: ../subflows/open-menu.yaml
+- scrollUntilVisible:
+    element: "Coda"
+    direction: UP
+- tapOn: "Coda"
+- assertVisible: "Simile uno"
+- assertNotVisible: "Ritorno"

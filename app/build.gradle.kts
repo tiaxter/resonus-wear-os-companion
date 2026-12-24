@@ -40,6 +40,14 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+        // For the Maestro flows (.maestro): the same app with a made-up music
+        // server inside. Its own id, so it sits beside the real one and never
+        // touches its login.
+        create("e2e") {
+            initWith(getByName("debug"))
+            isDebuggable = false
+            applicationIdSuffix = ".e2e"
+        }
     }
 
     compileOptions {
@@ -66,6 +74,7 @@ dependencies {
     implementation(libs.wear.compose.navigation)
     implementation(libs.wear.input)
     debugImplementation(libs.wear.compose.ui.tooling)
+    "e2eImplementation"(libs.okhttp.mockwebserver)
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)

@@ -1,0 +1,5 @@
+flows:
+  - "flows/*"
+# Needs Bluetooth headphones on the watch: see the README here.
+excludeTags:
+  - headphones

@@ -1,0 +1,17 @@
+appId: com.juananzzz.resonus.e2e
+name: "Telefono: avvisa se non risponde e resta scelto"
+---
+# No phone answers this build: its id is not the phone app's.
+- runFlow: ../subflows/open.yaml
+- tapOn: "Telefono"
+- extendedWaitUntil:
+    visible: "Resonus sul telefono non risponde"
+    timeout: 20000
+- launchApp:
+    arguments:
+      scenario: full
+- extendedWaitUntil:
+    visible: "Resonus sul telefono non risponde"
+    timeout: 30000
+- tapOn: "Orologio"
+- assertNotVisible: "Resonus sul telefono non risponde"

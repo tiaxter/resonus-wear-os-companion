@@ -1,0 +1,4 @@
+appId: com.juananzzz.resonus.e2e
+---
+- tapOn: "Altro"
+- assertVisible: "Coda"

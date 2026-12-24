@@ -51,6 +51,10 @@ The app still works without the phone, but it stays on the "Apri Resonus sul tel
 
 Versions: AGP 8.13, Kotlin 2.2.20, Wear Compose Material3 1.5.0, Media3 1.8.0, play-services-wearable 19.0.0, minSdk 30.
 
+## Testing
+
+[Maestro](https://maestro.dev) flows are in `.maestro`, with how to run them in its [README](.maestro/README.md). They use the `e2e` build type: the same app, with its own id and a made-up music server inside (`app/src/e2e`), so they need no phone, no login and no network.
+
 ## Structure
 
 ```
