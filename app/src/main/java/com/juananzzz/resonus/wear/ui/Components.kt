@@ -34,10 +34,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Text
 import coil3.compose.AsyncImage
+import com.juananzzz.resonus.wear.R
 import com.juananzzz.resonus.wear.theme.Glyph
 import com.juananzzz.resonus.wear.theme.Opacity
 import com.juananzzz.resonus.wear.theme.PhosphorIcon
@@ -62,7 +64,7 @@ fun PlayButton(
             .background(ResonusColors.PlayFill)
             .combinedClickable(
                 role = Role.Button,
-                onClickLabel = if (playing) "Pausa" else "Riproduci",
+                onClickLabel = stringResource(if (playing) R.string.pause else R.string.play),
                 onClick = onClick,
                 onLongClick = onLongClick,
             ),
@@ -70,9 +72,9 @@ fun PlayButton(
     ) {
         when {
             buffering -> BufferingSpinner()
-            playing -> PhosphorIcon(Glyph.Pause, 26.dp, ResonusColors.PlayInk, label = "Pausa")
+            playing -> PhosphorIcon(Glyph.Pause, 26.dp, ResonusColors.PlayInk, label = stringResource(R.string.pause))
             // Phosphor's triangle sits right of centre: Resonus nudges it left.
-            else -> PhosphorIcon(Glyph.Play, 26.dp, ResonusColors.PlayInk, Modifier.padding(end = 3.dp), label = "Riproduci")
+            else -> PhosphorIcon(Glyph.Play, 26.dp, ResonusColors.PlayInk, Modifier.padding(end = 3.dp), label = stringResource(R.string.play))
         }
     }
 }
@@ -230,8 +232,8 @@ fun SourceToggle(onPhone: Boolean, onSelect: (phone: Boolean) -> Unit) {
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Segment("Telefono", Glyph.Phone, on = onPhone, modifier = Modifier.weight(1f)) { onSelect(true) }
-        Segment("Orologio", Glyph.Cloud, on = !onPhone, modifier = Modifier.weight(1f)) { onSelect(false) }
+        Segment(stringResource(R.string.source_phone), Glyph.Phone, on = onPhone, modifier = Modifier.weight(1f)) { onSelect(true) }
+        Segment(stringResource(R.string.source_watch), Glyph.Cloud, on = !onPhone, modifier = Modifier.weight(1f)) { onSelect(false) }
     }
 }
 

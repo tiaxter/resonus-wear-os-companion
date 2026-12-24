@@ -1,5 +1,7 @@
 package com.juananzzz.resonus.wear
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,10 +15,23 @@ import com.juananzzz.resonus.wear.playback.PlayerConnection
 import com.juananzzz.resonus.wear.theme.ResonusWearTheme
 import com.juananzzz.resonus.wear.ui.ResonusWearNav
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private lateinit var player: PlayerConnection
+
+    /** The language the texts are in: Resonus' on the phone, or null for the watch's own. */
+    private var language: String? = null
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        language = (newBase.applicationContext as ResonusWearApp).settings.theme.value.language
+        language?.let { tag ->
+            applyOverrideConfiguration(Configuration().apply { setLocale(Locale.forLanguageTag(tag)) })
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,6 +43,11 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.settings.onPhone.collectLatest { if (it) phone.listen() }
             }
+        }
+        // Resources take their language as the activity is made: another one, another activity.
+        lifecycleScope.launch {
+            app.settings.theme.first { it.language != language }
+            recreate()
         }
         setContent {
             val theme by app.settings.theme.collectAsStateWithLifecycle()

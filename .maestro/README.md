@@ -45,6 +45,7 @@ Not covered: search results (the input is the system's and differs from watch to
 
 - Start from `subflows/open.yaml` (Home) or `subflows/play-aurora.yaml` (the player). The library to expect is in `FakeSubsonic.kt`.
 - `launchApp` takes a `scenario` argument: `full`, `empty`, `denied` or `down`. Without it the app has no server.
+- Texts are the Italian ones (`values-it/strings.xml`): the `e2e` build is always in Italian, whatever the watch is set to.
 - Text is matched whole and without regard to case: "Album" does not match "Nessun album".
 - Bring a row to the middle with `centerElement: true` before tapping it: at the edge of a round screen it is small, or cut.
 - Give every `scrollUntilVisible` a `timeout: 60000`: on a real watch one swipe can hang for longer than the 20 seconds Maestro allows.

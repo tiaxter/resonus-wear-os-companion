@@ -58,6 +58,7 @@ object PhoneSync {
                 BorderStyle.Round
             },
             textScale = map.getFloat(SyncProtocol.Theme.TEXT_SCALE, 1f).coerceIn(0.8f, 1.4f),
+            language = map.getString(SyncProtocol.Theme.LANGUAGE)?.takeIf { it.isNotEmpty() },
         )
     }
 

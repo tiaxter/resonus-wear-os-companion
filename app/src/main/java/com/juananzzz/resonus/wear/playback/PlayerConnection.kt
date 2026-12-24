@@ -5,12 +5,14 @@ import android.content.Context
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
+import androidx.annotation.StringRes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.juananzzz.resonus.wear.R
 import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.data.Song
 import com.juananzzz.resonus.wear.data.SongList
@@ -42,7 +44,7 @@ data class NowPlaying(
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     /** Why there is nothing to show or press, when it is not just silence. */
-    val notice: String? = null,
+    @param:StringRes val notice: Int? = null,
     /** The ids are null for what is not in the library, such as a radio station. */
     val songId: String? = null,
     val albumId: String? = null,
@@ -81,8 +83,8 @@ class PlayerConnection(
     private val _queue = MutableStateFlow<List<QueueItem>?>(null)
     override val queue: StateFlow<List<QueueItem>?> = _queue.asStateFlow()
 
-    private val _problems = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    override val problems: SharedFlow<String> = _problems.asSharedFlow()
+    private val _problems = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    override val problems: SharedFlow<Int> = _problems.asSharedFlow()
 
     /** The song [favorite] is about, asked of the server as it comes on. */
     private var favoriteOf: String? = null
@@ -167,7 +169,7 @@ class PlayerConnection(
             .build()
 
     /** Puts songs like the current one, [songId], in place of the rest of the queue. */
-    private fun addSimilar(client: MusicServer, songId: String, orSay: String?) {
+    private fun addSimilar(client: MusicServer, songId: String, @StringRes orSay: Int?) {
         scope.launch {
             val similar = quietly { client.similarSongs(songId) }.orEmpty()
             val c = controller ?: return@launch
@@ -218,7 +220,7 @@ class PlayerConnection(
             if (quietly { server.setStarred(id, wanted) } != null) return@launch
             if (favoriteOf == id) favorite = !wanted
             controller?.let(::publish)
-            _problems.tryEmit(PlaybackSource.CANNOT_FAVORITE)
+            _problems.tryEmit(R.string.cannot_favorite)
         }
     }
 
@@ -238,7 +240,7 @@ class PlayerConnection(
 
     override fun startRadio() {
         val id = controller?.currentMediaItem?.mediaId ?: return
-        addSimilar(client() ?: return, id, orSay = PlaybackSource.NO_RADIO)
+        addSimilar(client() ?: return, id, orSay = R.string.no_radio)
     }
 
     override fun setVolume(level: Float) {

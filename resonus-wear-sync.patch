@@ -1,7 +1,7 @@
 From c43776003fc94293527ce246dc53c2a0b5683c4d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 18:28:04 +0000
-Subject: [PATCH 1/7] Add wear-sync: hand the theme and server to the Wear OS
+Subject: [PATCH 1/8] Add wear-sync: hand the theme and server to the Wear OS
  companion
 
 ---
@@ -339,7 +339,7 @@ index 0000000..b638104
 From 5f406827f9e1864414550ddf2d14f0acc3540769 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 10:43:45 +0000
-Subject: [PATCH 2/7] Let the Wear OS companion control the phone's player
+Subject: [PATCH 2/8] Let the Wear OS companion control the phone's player
 
 The watch sends its presses over the Data Layer and is told what is
 playing, only while it is looking.
@@ -651,7 +651,7 @@ index 0000000..3aaa694
 From 6ed81f430443dd9bc016cc3551bef91949c5825e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:31:49 +0000
-Subject: [PATCH 3/7] Wear OS companion: favourites, queue, volume, timer and
+Subject: [PATCH 3/8] Wear OS companion: favourites, queue, volume, timer and
  lists
 
 The watch can now do from the wrist what the player does: favourite,
@@ -977,7 +977,7 @@ index 3aaa694..f66356a 100644
 From 041b2ea22d096dff6d0674e13d16b25d90bc641b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:42:40 +0000
-Subject: [PATCH 4/7] Wear OS companion: show the cover of downloaded songs
+Subject: [PATCH 4/8] Wear OS companion: show the cover of downloaded songs
 
 The app takes a download's cover from the file on its own disk, which the
 watch cannot open, so it was told of none. It gets the server's address.
@@ -1053,7 +1053,7 @@ index f66356a..ecb6801 100644
 From b8def4305bb8c36864068092f554804e70278e51 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:45:32 +0000
-Subject: [PATCH 5/7] Wear OS companion: send the cover itself, keep the server
+Subject: [PATCH 5/8] Wear OS companion: send the cover itself, keep the server
  offline
 
 The watch gets the picture from the phone, so it shows with no server in
@@ -1284,7 +1284,7 @@ index b638104..ca9184c 100644
 From 7dc6bf7f094da6fd2ce6afc59181e8741894b5ff Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:50:57 +0000
-Subject: [PATCH 6/7] Wear OS companion: browse the library through the phone
+Subject: [PATCH 6/8] Wear OS companion: browse the library through the phone
 
 Out with the phone, the watch often has no way of its own to the server.
 What it lists, covers included, it can now ask of the phone, which answers
@@ -1660,7 +1660,7 @@ index 2dcc959..9991bc3 100644
 From b9a9f16d74c238841792e8c9b876e61bc462025c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 13:20:42 +0000
-Subject: [PATCH 7/7] Wear OS companion: hand over what Jellyfin needs
+Subject: [PATCH 7/8] Wear OS companion: hand over what Jellyfin needs
 
 The watch got a server's address without its type, and for Jellyfin with no
 way to sign in. It now has both. Of the addresses it only gets the ones it may
@@ -1766,6 +1766,87 @@ index ca9184c..6a478bf 100644
    };
  }
  
+-- 
+2.43.0
+
+
+From fda00fa1dd8fe1b100d34f31060f1b893e663a69 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:04:50 +0000
+Subject: [PATCH 8/8] Wear OS companion: hand over the language
+
+The watch app is now translated: it takes the language picked here along
+with the theme. Nothing is pushed before the saved settings are read.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TzaNEXHJ83XcAnHEg31PUW
+---
+ .../main/java/expo/modules/wearsync/WearSyncModule.kt    | 3 +++
+ src/lib/wearSync.ts                                      | 9 ++++++++-
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
+index d2e8fb2..1e5f86a 100644
+--- a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
++++ b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
+@@ -28,6 +28,8 @@ class ThemeRecord : Record {
+   @Field val borderStyle: String = "round"
+   /** Settings › Appearance › Text size, as a factor (0.9 … 1.3). */
+   @Field val textScale: Double = 1.0
++  /** The app's language, as a tag such as `pt-BR`. */
++  @Field val language: String? = null
+ }
+ 
+ /**
+@@ -84,6 +86,7 @@ class WearSyncModule : Module() {
+         dataMap.putString("accent", theme.accent)
+         dataMap.putString("borderStyle", theme.borderStyle)
+         dataMap.putFloat("textScale", theme.textScale.toFloat())
++        theme.language?.let { dataMap.putString("language", it) }
+         // Same values twice are not a change to the Data Layer: the stamp
+         // makes every push one, so a watch that missed it hears it again.
+         dataMap.putLong("at", System.currentTimeMillis())
+diff --git a/src/lib/wearSync.ts b/src/lib/wearSync.ts
+index 6a478bf..e7ae7c0 100644
+--- a/src/lib/wearSync.ts
++++ b/src/lib/wearSync.ts
+@@ -7,7 +7,8 @@
+  *  - the theme, as the dark appearance paints it: the accent (the wallpaper's
+  *    when `systemAccent` is on), the corner ladder and the text size. The
+  *    watch is always on true black, so the background tint and the light
+- *    accent stay here.
++ *    accent stay here. The language goes with it, so the watch speaks the
++ *    one picked here and not its own.
+  *  - the active server profile, with the token and salt the app already
+  *    keeps. The password only goes along for the profiles that cannot work
+  *    without it (cleartext auth). A Jellyfin one has its session token, user
+@@ -25,6 +26,8 @@ interface WearTheme {
+   accent: string;
+   borderStyle: string;
+   textScale: number;
++  /** A tag of `LANGUAGES`, such as `pt-BR`. */
++  language: string;
+ }
+ 
+ interface WearServer {
+@@ -57,6 +60,7 @@ function currentTheme(): WearTheme {
+     accent: system?.dark ?? s.accentColor,
+     borderStyle: s.borderStyle,
+     textScale: TEXT_SCALE[s.textSize] ?? 1,
++    language: s.language,
+   };
+ }
+ 
+@@ -94,6 +98,9 @@ export function initWearSync(): void {
+ 
+   let lastTheme = '';
+   const syncTheme = () => {
++    // Until they are read these are the factory values, and the watch would
++    // change language, and back, for nothing.
++    if (!useSettings.getState().hydrated) return;
+     const theme = currentTheme();
+     const key = keyOf(theme);
+     if (key === lastTheme) return;
 -- 
 2.43.0
 

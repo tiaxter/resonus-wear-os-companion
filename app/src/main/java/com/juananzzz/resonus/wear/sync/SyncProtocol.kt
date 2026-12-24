@@ -18,6 +18,7 @@ object SyncProtocol {
         const val ACCENT = "accent"            // String, #RRGGBB
         const val BORDER_STYLE = "borderStyle" // String, round | pointier
         const val TEXT_SCALE = "textScale"     // Float, 0.9 … 1.3
+        const val LANGUAGE = "language"        // String, a tag such as pt-BR. Optional
     }
 
     object Server {
