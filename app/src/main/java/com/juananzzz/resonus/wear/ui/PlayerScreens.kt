@@ -28,8 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.material3.Text
 import coil3.compose.AsyncImage
 import com.juananzzz.resonus.wear.playback.NowPlaying
@@ -110,8 +109,6 @@ fun PlayerScreen(
         delay(VOLUME_SHOWN_MS)
         turned = null
     }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
 
     Box(
         Modifier
@@ -129,7 +126,9 @@ fun PlayerScreen(
                 }
                 true
             }
-            .focusRequester(focus)
+            // Wear's own, not a request made once: the crown must come back
+            // every time this screen does, from the cover or from a menu.
+            .requestFocusOnHierarchyActive()
             .focusable()
             .verticalSwipes(onUp = onHome, onDown = { if (now.hasItem) onCover() }),
         contentAlignment = Alignment.Center,
