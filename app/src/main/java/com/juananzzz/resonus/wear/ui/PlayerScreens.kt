@@ -60,7 +60,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** How far the crown scrolls from silence to full volume. */
-private val VOLUME_TRAVEL = 1200.dp
+private val VOLUME_TRAVEL = 600.dp
 
 /** The least the volume moves by: finer than this is only traffic to the phone. */
 private const val VOLUME_STEP = 0.04f
