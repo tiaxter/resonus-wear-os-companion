@@ -11,6 +11,7 @@ object SyncProtocol {
     // Remote mode. Messages, not DataItems: they only matter while someone looks.
     const val PATH_COMMAND = "/resonus/command" // watch to phone, a PhoneCommand
     const val PATH_NOW = "/resonus/now"         // phone to watch, a PhoneNow
+    const val PATH_COVER = "/resonus/cover"     // phone to watch: cover key, line feed, JPEG
 
     object Theme {
         const val ACCENT = "accent"            // String, #RRGGBB

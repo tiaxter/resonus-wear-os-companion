@@ -65,7 +65,9 @@ data class PhoneNow(
     val active: Boolean = false,
     val title: String = "",
     val artist: String = "",
+    /** Where to fetch the cover, until the phone's own copy ([coverKey]) is here. */
     val artworkUrl: String? = null,
+    val coverKey: String? = null,
     val playing: Boolean = false,
     val buffering: Boolean = false,
     val positionMs: Long = 0,

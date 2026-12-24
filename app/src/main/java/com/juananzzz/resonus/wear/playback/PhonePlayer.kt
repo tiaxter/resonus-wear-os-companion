@@ -13,6 +13,7 @@ import com.juananzzz.resonus.wear.sync.QueueItem
 import com.juananzzz.resonus.wear.sync.SyncProtocol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,7 +24,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.io.File
 
 /**
  * Remote mode: Resonus on the phone plays, the watch presses the buttons and
@@ -47,7 +50,17 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
     private var heard: PhoneNow? = null
     private var heardAt = 0L
 
+    /** The covers the phone sent, one file each: they outlive the screen that asked. */
+    private val covers = File(context.cacheDir, "phone-covers")
+
+    /** The last cover that came, by its key. */
+    private var cover: Pair<String, Uri>? = null
+
     private val listener = MessageClient.OnMessageReceivedListener { event ->
+        if (event.path == SyncProtocol.PATH_COVER) {
+            scope.launch { keepCover(event.data) }
+            return@OnMessageReceivedListener
+        }
         if (event.path != SyncProtocol.PATH_NOW) return@OnMessageReceivedListener
         val now = runCatching { json.decodeFromString(PhoneNow.serializer(), String(event.data)) }.getOrNull()
             ?: return@OnMessageReceivedListener
@@ -140,6 +153,25 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
         _state.value = NowPlaying(notice = UNREACHABLE)
     }
 
+    private suspend fun keepCover(message: ByteArray) {
+        val split = message.indexOf('\n'.code.toByte())
+        if (split <= 0) return
+        val key = String(message, 0, split)
+        val uri = withContext(Dispatchers.IO) {
+            runCatching {
+                covers.mkdirs()
+                covers.listFiles()?.sortedByDescending { it.lastModified() }?.drop(COVERS_KEPT)?.forEach { it.delete() }
+                // A new name each time: under the same one the old picture could
+                // still be drawn from memory.
+                val file = File(covers, "${System.currentTimeMillis()}.jpg")
+                file.outputStream().use { it.write(message, split + 1, message.size - split - 1) }
+                Uri.fromFile(file)
+            }.getOrNull()
+        } ?: return
+        cover = key to uri
+        if (heard != null) publish()
+    }
+
     private fun publish() {
         val now = heard ?: return
         if (now.closed || !now.active) {
@@ -150,7 +182,7 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
         _state.value = NowPlaying(
             title = now.title,
             artist = now.artist,
-            artworkUri = now.artworkUrl?.let(Uri::parse),
+            artworkUri = cover?.takeIf { it.first == now.coverKey }?.second ?: now.artworkUrl?.let(Uri::parse),
             isPlaying = now.playing,
             isBuffering = now.buffering,
             hasItem = true,
@@ -173,6 +205,8 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
     }
 
     private companion object {
+        const val COVERS_KEPT = 10
+
         /** Well under the minute after which the phone stops talking to us. */
         const val HELLO_EVERY_MS = 15_000L
         const val ANSWER_MS = 5_000L

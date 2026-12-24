@@ -1,7 +1,7 @@
 From c43776003fc94293527ce246dc53c2a0b5683c4d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 18:28:04 +0000
-Subject: [PATCH 1/3] Add wear-sync: hand the theme and server to the Wear OS
+Subject: [PATCH 1/5] Add wear-sync: hand the theme and server to the Wear OS
  companion
 
 ---
@@ -338,7 +338,7 @@ index 0000000..b638104
 From 5f406827f9e1864414550ddf2d14f0acc3540769 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 10:43:45 +0000
-Subject: [PATCH 2/3] Let the Wear OS companion control the phone's player
+Subject: [PATCH 2/5] Let the Wear OS companion control the phone's player
 
 The watch sends its presses over the Data Layer and is told what is
 playing, only while it is looking.
@@ -649,7 +649,7 @@ index 0000000..3aaa694
 From 6ed81f430443dd9bc016cc3551bef91949c5825e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:31:49 +0000
-Subject: [PATCH 3/3] Wear OS companion: favourites, queue, volume, timer and
+Subject: [PATCH 3/5] Wear OS companion: favourites, queue, volume, timer and
  lists
 
 The watch can now do from the wrist what the player does: favourite,
@@ -968,6 +968,311 @@ index 3aaa694..f66356a 100644
    usePlayerStore.subscribe(() => push(false));
 +  onFavoritesChange(() => push(false));
  }
+-- 
+2.43.0
+
+From 041b2ea22d096dff6d0674e13d16b25d90bc641b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 11:42:40 +0000
+Subject: [PATCH 4/5] Wear OS companion: show the cover of downloaded songs
+
+The app takes a download's cover from the file on its own disk, which the
+watch cannot open, so it was told of none. It gets the server's address.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TzaNEUyGc2vMRyxA8xhzeW
+---
+ src/lib/wearRemote.ts | 21 ++++++++++++++++++---
+ 1 file changed, 18 insertions(+), 3 deletions(-)
+
+diff --git a/src/lib/wearRemote.ts b/src/lib/wearRemote.ts
+index f66356a..ecb6801 100644
+--- a/src/lib/wearRemote.ts
++++ b/src/lib/wearRemote.ts
+@@ -12,11 +12,13 @@
+  */
+ import { requireOptionalNativeModule } from 'expo-modules-core';
+ 
++import { coverArtUrl as serverCoverArtUrl } from '@/api/backend';
+ import * as data from '@/api/data';
+ import type { Song } from '@/api/subsonic';
+ import { tg } from '@/i18n';
+ import { queryClient } from '@/lib/query';
+ import { favoriteState, onFavoritesChange, toggleFavorite } from '@/lib/remoteFavorite';
++import { useAuthStore } from '@/store/auth';
+ import { isJukeboxActive } from '@/store/jukebox';
+ import { artworkUrlFor, SOURCE_FAVORITES, usePlayerStore } from '@/store/player';
+ import { isUpnpConnected } from '@/store/upnp';
+@@ -74,6 +76,21 @@ let sent = { positionMs: 0, at: 0, playing: false };
+ /** Music playing somewhere else has a volume of its own, not the phone's. */
+ const castsAway = () => isUpnpConnected() || isJukeboxActive();
+ 
++/**
++ * The cover where the watch can get it. For a downloaded song the app uses the
++ * file on its own disk, which is no address for anybody else: the watch gets
++ * the server's instead, and shows it if it can reach the server.
++ */
++function watchArtwork(song: Song): string | undefined {
++  const own = artworkUrlFor(song);
++  if (own?.startsWith('http')) return own;
++  const { auth } = useAuthStore.getState();
++  const id = song.coverArt ?? (song.url ? undefined : song.albumId);
++  if (!auth || !id) return undefined;
++  const url = serverCoverArtUrl(auth, id, data.COVER.card);
++  return url?.startsWith('http') ? url : undefined;
++}
++
+ function push(force: boolean, extra?: Extra): void {
+   if (!native?.sendNow || !watch) return;
+   if (Date.now() > watch.until) {
+@@ -84,7 +101,6 @@ function push(force: boolean, extra?: Extra): void {
+   const song = st.queue[st.index];
+   // A station says what is on, like the notification does.
+   const live = song?.url ? st.streamInfo : null;
+-  const artwork = song ? artworkUrlFor(song) : undefined;
+   const track = {
+     active: !!song,
+     songId: song?.url ? undefined : song?.id,
+@@ -98,8 +114,7 @@ function push(force: boolean, extra?: Extra): void {
+     sleepAtSongEnd: st.sleepAtSongEnd || st.sleepSongsLeft > 0,
+     title: live?.title ?? song?.title ?? '',
+     artist: live?.artist ?? song?.artist ?? '',
+-    // A cover on the phone's own disk is no address for the watch.
+-    artworkUrl: artwork?.startsWith('http') ? artwork : undefined,
++    artworkUrl: song ? watchArtwork(song) : undefined,
+     playing: st.isPlaying,
+     buffering: st.isBuffering,
+     durationMs: Math.round((st.durationSec || song?.duration || 0) * 1000),
+-- 
+2.43.0
+
+From b8def4305bb8c36864068092f554804e70278e51 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 11:45:32 +0000
+Subject: [PATCH 5/5] Wear OS companion: send the cover itself, keep the server
+ offline
+
+The watch gets the picture from the phone, so it shows with no server in
+reach. And the phone going offline by itself no longer signs the watch out,
+which left it on the setup screen, unable to control the phone.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TzaNEUyGc2vMRyxA8xhzeW
+---
+ .../expo/modules/wearsync/WearSyncModule.kt   | 57 ++++++++++++++++++-
+ src/lib/wearRemote.ts                         | 33 +++++++++--
+ src/lib/wearSync.ts                           |  7 ++-
+ 3 files changed, 90 insertions(+), 7 deletions(-)
+
+diff --git a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
+index 0fc7147..17d2150 100644
+--- a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
++++ b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
+@@ -1,6 +1,8 @@
+ package expo.modules.wearsync
+ 
+ import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.BitmapFactory
+ import android.media.AudioManager
+ import android.net.Uri
+ import com.google.android.gms.wearable.PutDataMapRequest
+@@ -9,6 +11,8 @@ import expo.modules.kotlin.modules.Module
+ import expo.modules.kotlin.modules.ModuleDefinition
+ import expo.modules.kotlin.records.Field
+ import expo.modules.kotlin.records.Record
++import java.io.ByteArrayOutputStream
++import java.net.URL
+ import kotlin.math.roundToInt
+ 
+ /**
+@@ -98,7 +102,7 @@ class WearSyncModule : Module() {
+       Unit
+     }
+ 
+-    /** Signed out, or an offline/local profile: the watch forgets the server. */
++    /** Signed out, or a local profile: the watch forgets the server. */
+     Function("clearServer") {
+       val uri = Uri.Builder().scheme("wear").path(PATH_SERVER).build()
+       Wearable.getDataClient(context).deleteDataItems(uri)
+@@ -115,6 +119,16 @@ class WearSyncModule : Module() {
+       Unit
+     }
+ 
++    /**
++     * The cover itself, small enough for a message: the key it goes under, a
++     * line feed, and a JPEG. In the background, so it can read and download.
++     */
++    AsyncFunction("sendCover") { nodeId: String, key: String, uri: String ->
++      val payload = "$key\n".toByteArray() + coverJpeg(uri)
++      Wearable.getMessageClient(context).sendMessage(nodeId, PATH_COVER, payload)
++      Unit
++    }
++
+     /** The phone's media volume, 0 to 1: what the watch's crown turns. */
+     Function("getVolume") {
+       audio.getStreamVolume(AudioManager.STREAM_MUSIC).toDouble() /
+@@ -133,6 +147,39 @@ class WearSyncModule : Module() {
+     }
+   }
+ 
++  /** The picture at `uri`, cut to the size of a watch's screen. */
++  private fun coverJpeg(uri: String): ByteArray {
++    val bytes = if (uri.startsWith("http")) {
++      URL(uri).openConnection().run {
++        connectTimeout = COVER_TIMEOUT_MS
++        readTimeout = COVER_TIMEOUT_MS
++        getInputStream().use { it.readBytes() }
++      }
++    } else {
++      requireNotNull(context.contentResolver.openInputStream(Uri.parse(uri))).use { it.readBytes() }
++    }
++    val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
++    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, size)
++    // Big originals are read at a fraction: whole, they can take all the memory.
++    val options = BitmapFactory.Options().apply {
++      inSampleSize = maxOf(1, minOf(size.outWidth, size.outHeight) / COVER_PX)
++    }
++    val full = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options))
++    val scale = minOf(1f, COVER_PX.toFloat() / minOf(full.width, full.height))
++    val small = Bitmap.createScaledBitmap(
++      full,
++      (full.width * scale).roundToInt().coerceAtLeast(1),
++      (full.height * scale).roundToInt().coerceAtLeast(1),
++      true,
++    )
++    var quality = 85
++    while (true) {
++      val jpeg = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, quality, it) }
++      if (jpeg.size() <= COVER_MAX_BYTES || quality <= 25) return jpeg.toByteArray()
++      quality -= 20
++    }
++  }
++
+   fun emitCommand(nodeId: String, json: String) {
+     sendEvent("command", mapOf("nodeId" to nodeId, "json" to json))
+   }
+@@ -144,6 +191,14 @@ class WearSyncModule : Module() {
+     const val PATH_COMMAND = "/resonus/command"
+     /** Phone to watch: what is playing. */
+     const val PATH_NOW = "/resonus/now"
++    /** Phone to watch: the cover of what is playing. */
++    const val PATH_COVER = "/resonus/cover"
++
++    /** A watch's screen, across. */
++    private const val COVER_PX = 400
++    /** A message takes 100 KB, key included. */
++    private const val COVER_MAX_BYTES = 90_000
++    private const val COVER_TIMEOUT_MS = 10_000
+ 
+     /** Set while JS is loaded, which is when a command can be carried out. */
+     @Volatile var instance: WearSyncModule? = null
+diff --git a/src/lib/wearRemote.ts b/src/lib/wearRemote.ts
+index ecb6801..2dcc959 100644
+--- a/src/lib/wearRemote.ts
++++ b/src/lib/wearRemote.ts
+@@ -52,6 +52,8 @@ interface Extra {
+ 
+ const native = requireOptionalNativeModule<{
+   sendNow?: (nodeId: string, json: string) => void;
++  /** Shrinks the picture at `uri` (a file or an address) and sends it. */
++  sendCover?: (nodeId: string, key: string, uri: string) => Promise<void>;
+   /** The phone's media volume, 0 to 1. */
+   getVolume?: () => number;
+   setVolume?: (level: number) => void;
+@@ -71,26 +73,46 @@ const QUEUE_ITEMS = 50;
+ /** The watch that is looking, and until when it is taken to be. */
+ let watch: { nodeId: string; until: number } | null = null;
+ let lastKey = '';
++/** The cover the watch was last sent, so each goes over once. */
++let sentCover = '';
+ let sent = { positionMs: 0, at: 0, playing: false };
+ 
+ /** Music playing somewhere else has a volume of its own, not the phone's. */
+ const castsAway = () => isUpnpConnected() || isJukeboxActive();
+ 
++/** The cover's id: what the watch keeps the picture under. */
++const coverKey = (song: Song) => song.coverArt ?? (song.url ? undefined : song.albumId);
++
+ /**
+- * The cover where the watch can get it. For a downloaded song the app uses the
+- * file on its own disk, which is no address for anybody else: the watch gets
+- * the server's instead, and shows it if it can reach the server.
++ * Where the watch can fetch the cover by itself, if the picture does not get
++ * there. A downloaded song's is a file on this phone, which is no address for
++ * anybody else: it gets the server's instead.
+  */
+ function watchArtwork(song: Song): string | undefined {
+   const own = artworkUrlFor(song);
+   if (own?.startsWith('http')) return own;
+   const { auth } = useAuthStore.getState();
+-  const id = song.coverArt ?? (song.url ? undefined : song.albumId);
++  const id = coverKey(song);
+   if (!auth || !id) return undefined;
+   const url = serverCoverArtUrl(auth, id, data.COVER.card);
+   return url?.startsWith('http') ? url : undefined;
+ }
+ 
++/**
++ * The picture itself, from the phone: the watch shows it with no server in
++ * reach. Not finding it is no failure, there is still the address.
++ */
++function sendCover(nodeId: string, song: Song | undefined): void {
++  const key = song && coverKey(song);
++  const uri = song && (artworkUrlFor(song) ?? watchArtwork(song));
++  if (!key || !uri || key === sentCover) return;
++  sentCover = key;
++  native?.sendCover?.(nodeId, key, uri).catch(() => {
++    // Asked again with the next word to the watch, unless the song is another.
++    if (sentCover === key) sentCover = '';
++  });
++}
++
+ function push(force: boolean, extra?: Extra): void {
+   if (!native?.sendNow || !watch) return;
+   if (Date.now() > watch.until) {
+@@ -115,6 +137,7 @@ function push(force: boolean, extra?: Extra): void {
+     title: live?.title ?? song?.title ?? '',
+     artist: live?.artist ?? song?.artist ?? '',
+     artworkUrl: song ? watchArtwork(song) : undefined,
++    coverKey: song ? coverKey(song) : undefined,
+     playing: st.isPlaying,
+     buffering: st.isBuffering,
+     durationMs: Math.round((st.durationSec || song?.duration || 0) * 1000),
+@@ -127,6 +150,7 @@ function push(force: boolean, extra?: Extra): void {
+   try {
+     native.sendNow(watch.nodeId, JSON.stringify({ ...track, ...extra, positionMs }));
+     lastKey = key;
++    sendCover(watch.nodeId, song);
+     sent = { positionMs, at: Date.now(), playing: track.playing && !track.buffering };
+   } catch {
+     // The watch went out of reach: its next hello gets the state again.
+@@ -267,6 +291,7 @@ export function initWearRemote(): void {
+       return;
+     }
+     // A watch that has just started looking draws the heart: have it known.
++    if (watch?.nodeId !== nodeId) sentCover = '';
+     if (!watch && !queryClient.getQueryData(['starred'])) fetchStarred().catch(() => {});
+     watch = { nodeId, until: Date.now() + LOOKING_MS };
+     run(command)?.catch(() => push(true, { failed: command.action }));
+diff --git a/src/lib/wearSync.ts b/src/lib/wearSync.ts
+index b638104..ca9184c 100644
+--- a/src/lib/wearSync.ts
++++ b/src/lib/wearSync.ts
+@@ -54,8 +54,11 @@ function currentTheme(): WearTheme {
+ }
+ 
+ function currentServer(): WearServer | null {
+-  const { auth, offline } = useAuthStore.getState();
+-  if (!auth || offline) return null;
++  // Offline mode keeps the account, and so must the watch: taken away, it would
++  // go back to its setup screen just when it is out and about with the phone,
++  // unable even to control it. Only the local profile has no server at all.
++  const { auth } = useAuthStore.getState();
++  if (!auth) return null;
+   return {
+     serverUrl: auth.serverUrl,
+     urls: auth.urls ?? [auth.serverUrl],
 -- 
 2.43.0
 
