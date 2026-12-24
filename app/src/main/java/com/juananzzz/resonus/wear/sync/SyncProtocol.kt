@@ -12,6 +12,7 @@ object SyncProtocol {
     const val PATH_COMMAND = "/resonus/command" // watch to phone, a PhoneCommand
     const val PATH_NOW = "/resonus/now"         // phone to watch, a PhoneNow
     const val PATH_COVER = "/resonus/cover"     // phone to watch: cover key, line feed, JPEG
+    const val PATH_ANSWER = "/resonus/answer"   // phone to watch: ask:part:parts, line feed, gzip
 
     object Theme {
         const val ACCENT = "accent"            // String, #RRGGBB

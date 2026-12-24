@@ -1,7 +1,7 @@
 From c43776003fc94293527ce246dc53c2a0b5683c4d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 18:28:04 +0000
-Subject: [PATCH 1/5] Add wear-sync: hand the theme and server to the Wear OS
+Subject: [PATCH 1/6] Add wear-sync: hand the theme and server to the Wear OS
  companion
 
 ---
@@ -338,7 +338,7 @@ index 0000000..b638104
 From 5f406827f9e1864414550ddf2d14f0acc3540769 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 10:43:45 +0000
-Subject: [PATCH 2/5] Let the Wear OS companion control the phone's player
+Subject: [PATCH 2/6] Let the Wear OS companion control the phone's player
 
 The watch sends its presses over the Data Layer and is told what is
 playing, only while it is looking.
@@ -649,7 +649,7 @@ index 0000000..3aaa694
 From 6ed81f430443dd9bc016cc3551bef91949c5825e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:31:49 +0000
-Subject: [PATCH 3/5] Wear OS companion: favourites, queue, volume, timer and
+Subject: [PATCH 3/6] Wear OS companion: favourites, queue, volume, timer and
  lists
 
 The watch can now do from the wrist what the player does: favourite,
@@ -974,7 +974,7 @@ index 3aaa694..f66356a 100644
 From 041b2ea22d096dff6d0674e13d16b25d90bc641b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:42:40 +0000
-Subject: [PATCH 4/5] Wear OS companion: show the cover of downloaded songs
+Subject: [PATCH 4/6] Wear OS companion: show the cover of downloaded songs
 
 The app takes a download's cover from the file on its own disk, which the
 watch cannot open, so it was told of none. It gets the server's address.
@@ -1049,7 +1049,7 @@ index f66356a..ecb6801 100644
 From b8def4305bb8c36864068092f554804e70278e51 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:45:32 +0000
-Subject: [PATCH 5/5] Wear OS companion: send the cover itself, keep the server
+Subject: [PATCH 5/6] Wear OS companion: send the cover itself, keep the server
  offline
 
 The watch gets the picture from the phone, so it shows with no server in
@@ -1273,6 +1273,381 @@ index b638104..ca9184c 100644
    return {
      serverUrl: auth.serverUrl,
      urls: auth.urls ?? [auth.serverUrl],
+-- 
+2.43.0
+
+From 7dc6bf7f094da6fd2ce6afc59181e8741894b5ff Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 11:50:57 +0000
+Subject: [PATCH 6/6] Wear OS companion: browse the library through the phone
+
+Out with the phone, the watch often has no way of its own to the server.
+What it lists, covers included, it can now ask of the phone, which answers
+in the shape the server would: its library, or offline the downloads.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TzaNEUyGc2vMRyxA8xhzeW
+---
+ CHANGELOG.md                                  |   1 +
+ .../expo/modules/wearsync/WearSyncModule.kt   |  50 +++++++-
+ src/components/Cover.tsx                      |   2 +-
+ src/lib/wearLibrary.ts                        | 119 ++++++++++++++++++
+ src/lib/wearRemote.ts                         |  50 ++++++--
+ 5 files changed, 206 insertions(+), 16 deletions(-)
+ create mode 100644 src/lib/wearLibrary.ts
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 124018e..5c8e6b4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -13,6 +13,7 @@ Releases before 0.2.1 are only listed on the
+ 
+ - The Wear OS companion can control what plays on the phone: play, pause, skip, stop and start an album.
+ - From the Wear OS companion: favourite, shuffle, repeat, volume, the queue, the sleep timer and a mix of the current song, and starting playlists, favourites and single songs.
++- The Wear OS companion can browse the library and show covers through the phone, with no connection to the server of its own. With the phone offline it gets the downloads.
+ 
+ ## [0.8.13] - 2026-12-22
+ 
+diff --git a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
+index 17d2150..de9f270 100644
+--- a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
++++ b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
+@@ -13,6 +13,7 @@ import expo.modules.kotlin.records.Field
+ import expo.modules.kotlin.records.Record
+ import java.io.ByteArrayOutputStream
+ import java.net.URL
++import java.util.zip.GZIPOutputStream
+ import kotlin.math.roundToInt
+ 
+ /**
+@@ -124,11 +125,25 @@ class WearSyncModule : Module() {
+      * line feed, and a JPEG. In the background, so it can read and download.
+      */
+     AsyncFunction("sendCover") { nodeId: String, key: String, uri: String ->
+-      val payload = "$key\n".toByteArray() + coverJpeg(uri)
++      val payload = "$key\n".toByteArray() + coverJpeg(uri, COVER_PX)
+       Wearable.getMessageClient(context).sendMessage(nodeId, PATH_COVER, payload)
+       Unit
+     }
+ 
++    /** What the watch asked of the library, as JSON. */
++    AsyncFunction("sendAnswer") { nodeId: String, ask: Int, json: String ->
++      sendParts(nodeId, ask, json.toByteArray())
++    }
++
++    /**
++     * A cover the watch asked for. With none to give, or one that cannot be
++     * read, the answer has no parts, so the watch does not wait for it.
++     */
++    AsyncFunction("sendCoverAnswer") { nodeId: String, ask: Int, uri: String?, px: Int ->
++      val jpeg = uri?.let { runCatching { coverJpeg(it, px) }.getOrNull() }
++      sendParts(nodeId, ask, jpeg)
++    }
++
+     /** The phone's media volume, 0 to 1: what the watch's crown turns. */
+     Function("getVolume") {
+       audio.getStreamVolume(AudioManager.STREAM_MUSIC).toDouble() /
+@@ -147,8 +162,29 @@ class WearSyncModule : Module() {
+     }
+   }
+ 
+-  /** The picture at `uri`, cut to the size of a watch's screen. */
+-  private fun coverJpeg(uri: String): ByteArray {
++  /**
++   * An answer can be longer than a message: it goes gzipped, in as many parts
++   * as it takes, each headed by a line `ask:part:parts`.
++   */
++  private fun sendParts(nodeId: String, ask: Int, answer: ByteArray?) {
++    val messages = Wearable.getMessageClient(context)
++    if (answer == null) {
++      messages.sendMessage(nodeId, PATH_ANSWER, "$ask:0:0\n".toByteArray())
++      return
++    }
++    val zipped = ByteArrayOutputStream().also { out ->
++      GZIPOutputStream(out).use { it.write(answer) }
++    }.toByteArray()
++    val parts = (zipped.size + PART_BYTES - 1) / PART_BYTES
++    for (part in 0 until parts) {
++      val from = part * PART_BYTES
++      val chunk = zipped.copyOfRange(from, minOf(from + PART_BYTES, zipped.size))
++      messages.sendMessage(nodeId, PATH_ANSWER, "$ask:$part:$parts\n".toByteArray() + chunk)
++    }
++  }
++
++  /** The picture at `uri`, `px` across at most. */
++  private fun coverJpeg(uri: String, px: Int): ByteArray {
+     val bytes = if (uri.startsWith("http")) {
+       URL(uri).openConnection().run {
+         connectTimeout = COVER_TIMEOUT_MS
+@@ -162,10 +198,10 @@ class WearSyncModule : Module() {
+     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, size)
+     // Big originals are read at a fraction: whole, they can take all the memory.
+     val options = BitmapFactory.Options().apply {
+-      inSampleSize = maxOf(1, minOf(size.outWidth, size.outHeight) / COVER_PX)
++      inSampleSize = maxOf(1, minOf(size.outWidth, size.outHeight) / px.coerceAtLeast(1))
+     }
+     val full = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options))
+-    val scale = minOf(1f, COVER_PX.toFloat() / minOf(full.width, full.height))
++    val scale = minOf(1f, px.toFloat() / minOf(full.width, full.height))
+     val small = Bitmap.createScaledBitmap(
+       full,
+       (full.width * scale).roundToInt().coerceAtLeast(1),
+@@ -194,6 +230,10 @@ class WearSyncModule : Module() {
+     /** Phone to watch: the cover of what is playing. */
+     const val PATH_COVER = "/resonus/cover"
+ 
++    /** Phone to watch: the answer to an `ask` command, in parts. */
++    const val PATH_ANSWER = "/resonus/answer"
++    private const val PART_BYTES = 80_000
++
+     /** A watch's screen, across. */
+     private const val COVER_PX = 400
+     /** A message takes 100 KB, key included. */
+diff --git a/src/components/Cover.tsx b/src/components/Cover.tsx
+index 2988531..2332bec 100644
+--- a/src/components/Cover.tsx
++++ b/src/components/Cover.tsx
+@@ -100,7 +100,7 @@ const MISS_TTL = 60_000;
+ const MEMO_CAP = 4096;
+ const memo = new Map<string, { path?: string; at: number }>();
+ 
+-async function cachedPath(url: string): Promise<string | undefined> {
++export async function cachedPath(url: string): Promise<string | undefined> {
+   const seen = memo.get(url);
+   if (seen && (seen.path || Date.now() - seen.at < MISS_TTL)) return seen.path;
+   const sized = (n: number) => url.replace(/([?&](?:size|fillWidth|fillHeight)=)\d+/g, `$1${n}`);
+diff --git a/src/lib/wearLibrary.ts b/src/lib/wearLibrary.ts
+new file mode 100644
+index 0000000..23468f7
+--- /dev/null
++++ b/src/lib/wearLibrary.ts
+@@ -0,0 +1,119 @@
++/**
++ * The library as the Wear OS companion browses it in "Telefono" mode. The
++ * watch asks here instead of the server, which it may have no way to reach
++ * when it is out with the phone; the phone answers with whatever it has, the
++ * server's library or, offline, the downloads.
++ *
++ * The question is a Subsonic endpoint with its parameters and the answer has
++ * the shape the server's would have, so the watch reads both the same way.
++ * Only the fields it draws go over: Bluetooth is slow.
++ */
++import { coverArtUrl as serverCoverArtUrl } from '@/api/backend';
++import * as data from '@/api/data';
++import type { Album, AlbumListType, Artist, Playlist, Song } from '@/api/subsonic';
++import { cachedPath } from '@/components/Cover';
++import { useAuthStore } from '@/store/auth';
++
++export type WearParams = Record<string, string | undefined>;
++
++const album = (a: Album) => ({
++  id: a.id,
++  name: a.name,
++  artist: a.artist,
++  coverArt: a.coverArt,
++  songCount: a.songCount,
++});
++
++const artist = (a: Artist) => ({
++  id: a.id,
++  name: a.name,
++  coverArt: a.coverArt,
++  albumCount: a.albumCount,
++});
++
++const playlist = (p: Playlist) => ({
++  id: p.id,
++  name: p.name,
++  coverArt: p.coverArt,
++  songCount: p.songCount,
++});
++
++const song = (s: Song) => ({
++  id: s.id,
++  title: s.title,
++  artist: s.artist,
++  albumId: s.albumId,
++  artistId: s.artistId,
++  coverArt: s.coverArt,
++  unavailable: s.unavailable || undefined,
++});
++
++async function body(endpoint: string, params: WearParams): Promise<object> {
++  const id = params.id ?? '';
++  switch (endpoint) {
++    case 'getAlbumList2': {
++      const list = await data.getAlbumList(
++        params.type as AlbumListType,
++        Number(params.size ?? 20),
++        Number(params.offset ?? 0),
++      );
++      return { albumList2: { album: list.map(album) } };
++    }
++    case 'getAlbum': {
++      const found = await data.getAlbum(id);
++      return { album: { ...album(found.album), song: found.songs.map(song) } };
++    }
++    case 'getArtists':
++      return { artists: { index: [{ artist: (await data.getArtists()).map(artist) }] } };
++    case 'getArtist': {
++      const found = await data.getArtist(id);
++      return { artist: { ...artist(found.artist), album: found.albums.map(album) } };
++    }
++    case 'getPlaylists':
++      return { playlists: { playlist: (await data.getPlaylists()).map(playlist) } };
++    case 'getPlaylist': {
++      const found = await data.getPlaylist(id);
++      return { playlist: { ...playlist(found.playlist), entry: found.songs.map(song) } };
++    }
++    case 'getStarred2':
++      return { starred2: { song: (await data.getStarred()).songs.map(song) } };
++    case 'search3': {
++      const found = await data.search(params.query ?? '');
++      return {
++        searchResult3: {
++          artist: found.artists.slice(0, Number(params.artistCount ?? 20)).map(artist),
++          album: found.albums.slice(0, Number(params.albumCount ?? 20)).map(album),
++          song: found.songs.slice(0, Number(params.songCount ?? 20)).map(song),
++        },
++      };
++    }
++    default:
++      throw new Error(`not for the watch: ${endpoint}`);
++  }
++}
++
++/** The answer to one question, as JSON. What goes wrong is an answer too. */
++export async function answerWear(endpoint: string, params: WearParams): Promise<string> {
++  let response: object;
++  try {
++    response = { status: 'ok', ...(await body(endpoint, params)) };
++  } catch (e) {
++    const message = e instanceof Error ? e.message : String(e);
++    response = { status: 'failed', error: { code: 0, message } };
++  }
++  return JSON.stringify({ 'subsonic-response': response });
++}
++
++/**
++ * Where this phone can read a cover from: its own file, the image cache, or
++ * the server. Null when it has nowhere to get it.
++ */
++export async function wearCoverUri(id: string): Promise<string | null> {
++  const uri = data.coverArtUrl(id, data.COVER.card);
++  if (uri && !uri.startsWith(data.CACHED_COVER)) return uri;
++  const { auth } = useAuthStore.getState();
++  const address =
++    uri?.slice(data.CACHED_COVER.length) ??
++    (auth ? serverCoverArtUrl(auth, id, data.COVER.card) : undefined);
++  return (address && (await cachedPath(address))) || null;
++}
+diff --git a/src/lib/wearRemote.ts b/src/lib/wearRemote.ts
+index 2dcc959..9991bc3 100644
+--- a/src/lib/wearRemote.ts
++++ b/src/lib/wearRemote.ts
+@@ -17,6 +17,7 @@ import * as data from '@/api/data';
+ import type { Song } from '@/api/subsonic';
+ import { tg } from '@/i18n';
+ import { queryClient } from '@/lib/query';
++import { answerWear, wearCoverUri, type WearParams } from '@/lib/wearLibrary';
+ import { favoriteState, onFavoritesChange, toggleFavorite } from '@/lib/remoteFavorite';
+ import { useAuthStore } from '@/store/auth';
+ import { isJukeboxActive } from '@/store/jukebox';
+@@ -31,7 +32,9 @@ interface Start {
+ }
+ 
+ type WearCommand =
+-  | { action: 'hello' | 'bye' | 'toggle' | 'next' | 'previous' | 'stop' }
++  /** `cover`: the key of the one the watch holds. */
++  | { action: 'hello'; cover?: string }
++  | { action: 'bye' | 'toggle' | 'next' | 'previous' | 'stop' }
+   | { action: 'favorite' | 'shuffle' | 'repeat' | 'radio' | 'queue' }
+   | ({ action: 'playAlbum'; albumId: string } & Start)
+   | ({ action: 'playPlaylist'; playlistId: string } & Start)
+@@ -41,7 +44,9 @@ type WearCommand =
+   | { action: 'volume'; level: number }
+   /** Minutes from now, 0 to call it off. */
+   | { action: 'sleep'; minutes: number }
+-  | { action: 'sleepAtSongEnd' };
++  | { action: 'sleepAtSongEnd' }
++  /** A look into the library, see `wearLibrary`. */
++  | { action: 'ask'; ask: number; endpoint: string; params?: WearParams };
+ 
+ /** What goes along with the state, once, when it was asked for. */
+ interface Extra {
+@@ -54,6 +59,9 @@ const native = requireOptionalNativeModule<{
+   sendNow?: (nodeId: string, json: string) => void;
+   /** Shrinks the picture at `uri` (a file or an address) and sends it. */
+   sendCover?: (nodeId: string, key: string, uri: string) => Promise<void>;
++  /** The answers to `ask`, by its number. A null cover says there is none. */
++  sendAnswer?: (nodeId: string, ask: number, json: string) => Promise<void>;
++  sendCoverAnswer?: (nodeId: string, ask: number, uri: string | null, px: number) => Promise<void>;
+   /** The phone's media volume, 0 to 1. */
+   getVolume?: () => number;
+   setVolume?: (level: number) => void;
+@@ -102,15 +110,31 @@ function watchArtwork(song: Song): string | undefined {
+  * The picture itself, from the phone: the watch shows it with no server in
+  * reach. Not finding it is no failure, there is still the address.
+  */
+-function sendCover(nodeId: string, song: Song | undefined): void {
++async function sendCover(nodeId: string, song: Song | undefined): Promise<void> {
+   const key = song && coverKey(song);
+-  const uri = song && (artworkUrlFor(song) ?? watchArtwork(song));
+-  if (!key || !uri || key === sentCover) return;
++  if (!key || key === sentCover || !native?.sendCover) return;
+   sentCover = key;
+-  native?.sendCover?.(nodeId, key, uri).catch(() => {
+-    // Asked again with the next word to the watch, unless the song is another.
++  try {
++    const own = await wearCoverUri(key);
++    // Offline, the album's may be here when the song's own is not.
++    const uri = own ?? (song.albumId ? await wearCoverUri(song.albumId) : null);
++    if (uri) await native.sendCover(nodeId, key, uri);
++  } catch {
++    // Tried again with the next word to the watch, unless the song is another.
+     if (sentCover === key) sentCover = '';
+-  });
++  }
++}
++
++/** Covers in the watch's lists are small; anything else asked for is not. */
++const LIST_COVER_PX = 160;
++
++async function answer(nodeId: string, ask: number, endpoint: string, params: WearParams): Promise<void> {
++  if (endpoint !== 'getCoverArt') {
++    await native?.sendAnswer?.(nodeId, ask, await answerWear(endpoint, params));
++    return;
++  }
++  const uri = params.id ? await wearCoverUri(params.id) : null;
++  await native?.sendCoverAnswer?.(nodeId, ask, uri, Number(params.size) || LIST_COVER_PX);
+ }
+ 
+ function push(force: boolean, extra?: Extra): void {
+@@ -150,7 +174,7 @@ function push(force: boolean, extra?: Extra): void {
+   try {
+     native.sendNow(watch.nodeId, JSON.stringify({ ...track, ...extra, positionMs }));
+     lastKey = key;
+-    sendCover(watch.nodeId, song);
++    void sendCover(watch.nodeId, song);
+     sent = { positionMs, at: Date.now(), playing: track.playing && !track.buffering };
+   } catch {
+     // The watch went out of reach: its next hello gets the state again.
+@@ -290,8 +314,14 @@ export function initWearRemote(): void {
+       if (watch?.nodeId === nodeId) watch = null;
+       return;
+     }
++    if (command.action === 'ask') {
++      // A watch out of reach gets no answer, and asks again when it is back.
++      answer(nodeId, command.ask, command.endpoint, command.params ?? {}).catch(() => {});
++      return;
++    }
+     // A watch that has just started looking draws the heart: have it known.
+-    if (watch?.nodeId !== nodeId) sentCover = '';
++    // What it holds is its word, not ours: a picture can get lost on the way.
++    if (command.action === 'hello' && command.cover !== sentCover) sentCover = '';
+     if (!watch && !queryClient.getQueryData(['starred'])) fetchStarred().catch(() => {});
+     watch = { nodeId, until: Date.now() + LOOKING_MS };
+     run(command)?.catch(() => push(true, { failed: command.action }));
 -- 
 2.43.0
 

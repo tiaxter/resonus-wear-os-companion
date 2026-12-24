@@ -38,6 +38,8 @@ data class Song(
     val genre: String? = null,
     /** When it was made a favourite; absent if it is not one. */
     val starred: String? = null,
+    /** From the phone: it is offline and does not have this one. */
+    val unavailable: Boolean = false,
 )
 
 @Serializable

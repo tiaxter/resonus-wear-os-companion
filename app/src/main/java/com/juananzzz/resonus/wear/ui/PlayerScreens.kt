@@ -149,11 +149,12 @@ fun PlayerScreen(
         // No side padding here: the controls need 160 dp of a 192 dp screen. The
         // text above, higher up the circle, keeps its own narrower limits.
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // White, both: over a bright cover the accent and the grey do not read.
             val level = turned
             if (level != null) {
-                Overline("${(level * 100).roundToInt()}%", Glyph.Speaker, on = true)
+                Overline("${(level * 100).roundToInt()}%", Glyph.Speaker, color = ResonusColors.Text)
             } else {
-                Overline(if (onPhone) "Telefono" else "Orologio", if (onPhone) Glyph.Phone else Glyph.Cloud)
+                Overline(if (onPhone) "Telefono" else "Orologio", if (onPhone) Glyph.Phone else Glyph.Cloud, color = ResonusColors.Text)
             }
             Text(
                 now.title.ifEmpty { now.notice ?: "Niente in riproduzione" },

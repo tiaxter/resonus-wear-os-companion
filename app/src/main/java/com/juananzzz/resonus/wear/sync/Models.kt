@@ -36,7 +36,7 @@ data class PhoneCommand(
     /**
      * hello | bye | toggle | next | previous | stop | favorite | shuffle |
      * repeat | radio | queue | jump | volume | sleep | sleepAtSongEnd |
-     * playAlbum | playPlaylist | playStarred | playSong
+     * playAlbum | playPlaylist | playStarred | playSong | ask
      */
     val action: String,
     val albumId: String? = null,
@@ -50,6 +50,12 @@ data class PhoneCommand(
     val level: Float? = null,
     /** Sleep timer: from now, 0 to call it off. */
     val minutes: Int? = null,
+    /** `hello`: the key of the cover the watch already has. */
+    val cover: String? = null,
+    /** `ask`: a Subsonic endpoint for the phone to answer, under this number. */
+    val ask: Int? = null,
+    val endpoint: String? = null,
+    val params: Map<String, String>? = null,
 )
 
 /** One song of the queue, with its position in it. */
@@ -65,8 +71,8 @@ data class PhoneNow(
     val active: Boolean = false,
     val title: String = "",
     val artist: String = "",
-    /** Where to fetch the cover, until the phone's own copy ([coverKey]) is here. */
     val artworkUrl: String? = null,
+    /** The cover the phone sends on its own, in place of [artworkUrl]. */
     val coverKey: String? = null,
     val playing: Boolean = false,
     val buffering: Boolean = false,

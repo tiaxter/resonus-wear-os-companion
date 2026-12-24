@@ -25,7 +25,7 @@ object PhoneSync {
     }
 
     fun forget(store: SettingsStore, path: String?) {
-        // The phone signed out or went offline: the theme stays, the server goes.
+        // The phone signed out: the theme stays, the server goes.
         if (path == SyncProtocol.PATH_SERVER) store.setServer(null)
     }
 

@@ -11,7 +11,7 @@ Wear OS companion for [Resonus](https://github.com/juananzzz/resonus), in the st
 - Library: playlists, favourite songs, artists and all the albums, with the crown to scroll. Albums, playlists and favourites play in order or shuffled.
 - Player: blurred cover art, progress ring around the edge, previous/play/next, favourite. Long press on play = stop and clear (as in Resonus). The crown turns the volume, a swipe down shows the cover alone (tap = play/pause, double tap = next, swipe up = back) and a swipe up goes to Home.
 - "Altro" in the player: queue, shuffle, repeat, sleep timer, a mix of similar songs, and the song's album and artist.
-- All of it works on the phone too, as a remote control. Resonus has to be open there, background included.
+- All of it works on the phone too, as a remote control. Resonus has to be open there, background included. In this mode the lists and the covers come through the phone, so the watch needs no way of its own to the server; with the phone offline they are its downloads.
 - Playback with Media3 in a `MediaSessionService`: system controls, 128 kbps streaming, and no speaker on Wear (it asks for Bluetooth headphones).
 
 ## How it syncs
@@ -30,7 +30,7 @@ src/lib/wearSync.ts  ── subscribe ──►  modules/wear-sync (Expo)
 
 Theme and server are DataItems, not messages: the system keeps them and delivers them when the watch reconnects. The contract (paths and keys) is in `sync/SyncProtocol.kt` here and in `WearSyncModule.kt` on the phone.
 
-Remote control uses messages, both JSON: the watch sends `/resonus/command` (`PhoneCommand`) and the phone answers with `/resonus/now` (`PhoneNow`), only while the watch app is on screen. On the phone, `src/lib/wearRemote.ts` carries the commands out.
+Remote control uses messages, both JSON: the watch sends `/resonus/command` (`PhoneCommand`) and the phone answers with `/resonus/now` (`PhoneNow`), only while the watch app is on screen. The cover of what is playing comes as a picture, on `/resonus/cover`. To browse, the watch's `ask` command carries a Subsonic endpoint and its parameters, and `/resonus/answer` brings back what the server would have said (`PhoneLibrary` here, `src/lib/wearLibrary.ts` on the phone). On the phone, `src/lib/wearRemote.ts` carries the commands out.
 
 ## The important constraint: same signature
 

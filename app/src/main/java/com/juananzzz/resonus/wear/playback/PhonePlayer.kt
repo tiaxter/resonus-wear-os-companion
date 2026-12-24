@@ -53,9 +53,6 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
     /** The covers the phone sent, one file each: they outlive the screen that asked. */
     private val covers = File(context.cacheDir, "phone-covers")
 
-    /** The last cover that came, by its key. */
-    private var cover: Pair<String, Uri>? = null
-
     private val listener = MessageClient.OnMessageReceivedListener { event ->
         if (event.path == SyncProtocol.PATH_COVER) {
             scope.launch { keepCover(event.data) }
@@ -92,7 +89,7 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
                 // Tells the phone someone is looking, and finds out if it is there.
                 while (true) {
                     val askedAt = SystemClock.elapsedRealtime()
-                    deliver(PhoneCommand("hello"))
+                    deliver(PhoneCommand("hello", cover = cover?.first))
                     delay(ANSWER_MS)
                     if (heardAt < askedAt) lost()
                     delay(HELLO_EVERY_MS - ANSWER_MS)
@@ -182,7 +179,11 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
         _state.value = NowPlaying(
             title = now.title,
             artist = now.artist,
-            artworkUri = cover?.takeIf { it.first == now.coverKey }?.second ?: now.artworkUrl?.let(Uri::parse),
+            artworkUri = if (now.coverKey != null) {
+                cover?.takeIf { it.first == now.coverKey }?.second
+            } else {
+                now.artworkUrl?.let(Uri::parse)
+            },
             isPlaying = now.playing,
             isBuffering = now.buffering,
             hasItem = true,
@@ -206,6 +207,9 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
 
     private companion object {
         const val COVERS_KEPT = 10
+
+        /** The last cover that came, by its key. It outlives the activity. */
+        var cover: Pair<String, Uri>? = null
 
         /** Well under the minute after which the phone stops talking to us. */
         const val HELLO_EVERY_MS = 15_000L

@@ -286,6 +286,7 @@ private fun SongListScreen(state: Loaded<Pair<String?, SongList>>, player: Playb
                     coverUrl = null,
                     onClick = { onPlay(list, index, false) },
                     playing = song.id == now.songId,
+                    dim = song.unavailable,
                 )
             }
         }
