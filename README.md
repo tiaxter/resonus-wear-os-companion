@@ -2,17 +2,24 @@
 
 Wear OS companion for [Resonus](https://github.com/juananzzz/resonus), in the style of the "Resonus for Wear OS" design system.
 
-**Status:** skeleton (0.1.0). Two modes, picked with the switch at the top of the library: **Orologio** (standalone), where the watch plays from the Navidrome/Subsonic server on its own, and **Telefono** (remote control), where it controls Resonus on the phone.
+**Status:** skeleton (0.1.0). Two modes, picked with the switch at the top of the library: **Orologio** (standalone), where the watch plays from the server on its own (Navidrome, OpenSubsonic, Ampache or Jellyfin), and **Telefono** (remote control), where it controls Resonus on the phone.
 
 ## What it already does
 
-- Receives the **theme** (accent, including the Material You one; round/pointier corners; text size) and the **server** (URL, user, token+salt; not the password, except for profiles that require it) from the phone. Nothing to type on your wrist.
+- Receives the **theme** (accent, including the Material You one; round/pointier corners; text size) and the **server** (URL, user, token+salt; not the password, except for profiles that require it; for Jellyfin, the phone's session token) from the phone. Nothing to type on your wrist.
 - Home: what is playing, search (voice or keyboard), the library, and albums listened to recently, most played, newly added and random.
 - Library: playlists, favourite songs, artists and all the albums, with the crown to scroll. Albums, playlists and favourites play in order or shuffled.
 - Player: blurred cover art, progress ring around the edge, previous/play/next, favourite. Long press on play = stop and clear (as in Resonus). The crown turns the volume, a swipe down shows the cover alone (tap = play/pause, double tap = next, swipe up = back) and a swipe up goes to Home.
 - "Altro" in the player: queue, shuffle, repeat, sleep timer, a mix of similar songs, and the song's album and artist.
 - All of it works on the phone too, as a remote control. Resonus has to be open there, background included. In this mode the lists and the covers come through the phone, so the watch needs no way of its own to the server; with the phone offline they are its downloads.
 - Playback with Media3 in a `MediaSessionService`: system controls, 128 kbps streaming, and no speaker on Wear (it asks for Bluetooth headphones).
+- Several addresses for one server (home, outside): with automatic switching on in Resonus, the watch finds by itself the one that answers, whenever the network changes or a request fails.
+
+Without Wi-Fi, Wear OS sends the watch's traffic through the paired phone by itself, so "Orologio" needs nothing special there.
+
+## Plain http
+
+Android blocks `http://` unless the app allows it, and it can only be allowed for hosts known when building, or for all. The watch app allows it for all and then refuses it, in `data/ServerAddress.kt`, for anything but the addresses of the user's own server. With such an address, the login and the music travel unencrypted, as they do in Resonus: fine at home, better `https://` or a VPN from outside.
 
 ## How it syncs
 
@@ -25,7 +32,7 @@ src/lib/wearSync.ts  ── subscribe ──►  modules/wear-sync (Expo)
                                         │
                      PhoneSyncService.onDataChanged  +  PhoneSync.pull() at startup
                                         ▼
-                         SettingsStore (StateFlow) → ResonusWearTheme / SubsonicClient
+                         SettingsStore (StateFlow) → ResonusWearTheme / MusicServer
 ```
 
 Theme and server are DataItems, not messages: the system keeps them and delivers them when the watch reconnects. The contract (paths and keys) is in `sync/SyncProtocol.kt` here and in `WearSyncModule.kt` on the phone.
@@ -59,7 +66,10 @@ app/src/main/java/com/juananzzz/resonus/wear/
   MainActivity.kt
   sync/                    SyncProtocol, PhoneSync(+Service), SettingsStore, models
   theme/                   Tokens (from the design system), Theme, Phosphor icons
-  data/Subsonic.kt         the Subsonic calls: lists, search, favourites, stream, covers
+  data/MusicServer.kt      what the app asks of a server: lists, search, favourites, stream, covers
+  data/Subsonic.kt         … of Navidrome, OpenSubsonic and Ampache
+  data/Jellyfin.kt         … of Jellyfin
+  data/ServerAddress.kt    which of the server's addresses to use; keeps http to them
   playback/                PlaybackSource: PlayerConnection (Media3, PlaybackService) or PhonePlayer; SleepTimer
   ui/                      Navigation, LibraryScreens, PlayerScreens, Screens (shared), Components
 ```
@@ -69,7 +79,6 @@ app/src/main/java/com/juananzzz/resonus/wear/
 1. Starting Resonus on the phone from the watch when it is closed.
 2. Downloads for offline listening.
 3. Tile and complication with the monochrome icon.
-4. Multiple server URLs: automatic switching between LAN and Tailscale, as Resonus does.
-5. Strings in `strings.xml` and translations (they are currently in Italian in the code).
+4. Strings in `strings.xml` and translations (they are currently in Italian in the code).
 
 Icons: Phosphor (MIT), same subset as Resonus. Project license: GPL-3.0, like Resonus.

@@ -1,7 +1,7 @@
 From c43776003fc94293527ce246dc53c2a0b5683c4d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 18:28:04 +0000
-Subject: [PATCH 1/6] Add wear-sync: hand the theme and server to the Wear OS
+Subject: [PATCH 1/7] Add wear-sync: hand the theme and server to the Wear OS
  companion
 
 ---
@@ -335,10 +335,11 @@ index 0000000..b638104
 -- 
 2.43.0
 
+
 From 5f406827f9e1864414550ddf2d14f0acc3540769 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 10:43:45 +0000
-Subject: [PATCH 2/6] Let the Wear OS companion control the phone's player
+Subject: [PATCH 2/7] Let the Wear OS companion control the phone's player
 
 The watch sends its presses over the Data Layer and is told what is
 playing, only while it is looking.
@@ -646,10 +647,11 @@ index 0000000..3aaa694
 -- 
 2.43.0
 
+
 From 6ed81f430443dd9bc016cc3551bef91949c5825e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:31:49 +0000
-Subject: [PATCH 3/6] Wear OS companion: favourites, queue, volume, timer and
+Subject: [PATCH 3/7] Wear OS companion: favourites, queue, volume, timer and
  lists
 
 The watch can now do from the wrist what the player does: favourite,
@@ -971,10 +973,11 @@ index 3aaa694..f66356a 100644
 -- 
 2.43.0
 
+
 From 041b2ea22d096dff6d0674e13d16b25d90bc641b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:42:40 +0000
-Subject: [PATCH 4/6] Wear OS companion: show the cover of downloaded songs
+Subject: [PATCH 4/7] Wear OS companion: show the cover of downloaded songs
 
 The app takes a download's cover from the file on its own disk, which the
 watch cannot open, so it was told of none. It gets the server's address.
@@ -1046,10 +1049,11 @@ index f66356a..ecb6801 100644
 -- 
 2.43.0
 
+
 From b8def4305bb8c36864068092f554804e70278e51 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:45:32 +0000
-Subject: [PATCH 5/6] Wear OS companion: send the cover itself, keep the server
+Subject: [PATCH 5/7] Wear OS companion: send the cover itself, keep the server
  offline
 
 The watch gets the picture from the phone, so it shows with no server in
@@ -1276,10 +1280,11 @@ index b638104..ca9184c 100644
 -- 
 2.43.0
 
+
 From 7dc6bf7f094da6fd2ce6afc59181e8741894b5ff Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 11:50:57 +0000
-Subject: [PATCH 6/6] Wear OS companion: browse the library through the phone
+Subject: [PATCH 6/7] Wear OS companion: browse the library through the phone
 
 Out with the phone, the watch often has no way of its own to the server.
 What it lists, covers included, it can now ask of the phone, which answers
@@ -1648,6 +1653,119 @@ index 2dcc959..9991bc3 100644
      if (!watch && !queryClient.getQueryData(['starred'])) fetchStarred().catch(() => {});
      watch = { nodeId, until: Date.now() + LOOKING_MS };
      run(command)?.catch(() => push(true, { failed: command.action }));
+-- 
+2.43.0
+
+
+From b9a9f16d74c238841792e8c9b876e61bc462025c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 13:20:42 +0000
+Subject: [PATCH 7/7] Wear OS companion: hand over what Jellyfin needs
+
+The watch got a server's address without its type, and for Jellyfin with no
+way to sign in. It now has both. Of the addresses it only gets the ones it may
+switch between: with automatic switching off, the active one.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01TzaNEV5nXUsuwTZaqjk1js
+---
+ CHANGELOG.md                                     |  1 +
+ .../java/expo/modules/wearsync/WearSyncModule.kt |  9 +++++++++
+ src/lib/wearSync.ts                              | 16 ++++++++++++++--
+ 3 files changed, 24 insertions(+), 2 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5c8e6b4..c31e291 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -14,6 +14,7 @@ Releases before 0.2.1 are only listed on the
+ - The Wear OS companion can control what plays on the phone: play, pause, skip, stop and start an album.
+ - From the Wear OS companion: favourite, shuffle, repeat, volume, the queue, the sleep timer and a mix of the current song, and starting playlists, favourites and single songs.
+ - The Wear OS companion can browse the library and show covers through the phone, with no connection to the server of its own. With the phone offline it gets the downloads.
++- The Wear OS companion can play from a Jellyfin server on its own, and switch between the server's addresses when automatic switching is on.
+ 
+ ## [0.8.13] - 2026-12-22
+ 
+diff --git a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
+index de9f270..d2e8fb2 100644
+--- a/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
++++ b/modules/wear-sync/android/src/main/java/expo/modules/wearsync/WearSyncModule.kt
+@@ -43,6 +43,11 @@ class ServerRecord : Record {
+   @Field val apiKey: String? = null
+   @Field val password: String? = null
+   @Field val name: String? = null
++  @Field val serverType: String? = null
++  /** Jellyfin only, where token and salt are empty. */
++  @Field val jfToken: String? = null
++  @Field val jfUserId: String? = null
++  @Field val jfDeviceId: String? = null
+ }
+ 
+ /**
+@@ -97,6 +102,10 @@ class WearSyncModule : Module() {
+         server.apiKey?.let { dataMap.putString("apiKey", it) }
+         server.password?.let { dataMap.putString("password", it) }
+         server.name?.let { dataMap.putString("name", it) }
++        server.serverType?.let { dataMap.putString("serverType", it) }
++        server.jfToken?.let { dataMap.putString("jfToken", it) }
++        server.jfUserId?.let { dataMap.putString("jfUserId", it) }
++        server.jfDeviceId?.let { dataMap.putString("jfDeviceId", it) }
+         dataMap.putLong("at", System.currentTimeMillis())
+       }.asPutDataRequest().setUrgent()
+       Wearable.getDataClient(context).putDataItem(request)
+diff --git a/src/lib/wearSync.ts b/src/lib/wearSync.ts
+index ca9184c..6a478bf 100644
+--- a/src/lib/wearSync.ts
++++ b/src/lib/wearSync.ts
+@@ -10,7 +10,8 @@
+  *    accent stay here.
+  *  - the active server profile, with the token and salt the app already
+  *    keeps. The password only goes along for the profiles that cannot work
+- *    without it (cleartext auth).
++ *    without it (cleartext auth). A Jellyfin one has its session token, user
++ *    and device instead: the watch signs in as this phone does.
+  *
+  * On iOS, or on a build without the module, all of it does nothing.
+  */
+@@ -28,6 +29,7 @@ interface WearTheme {
+ 
+ interface WearServer {
+   serverUrl: string;
++  /** The ones the watch may switch between by itself, the active one included. */
+   urls: string[];
+   username: string;
+   token: string;
+@@ -35,6 +37,11 @@ interface WearServer {
+   apiKey?: string;
+   password?: string;
+   name?: string;
++  /** jellyfin | navidrome | opensubsonic | ampache */
++  serverType?: string;
++  jfToken?: string;
++  jfUserId?: string;
++  jfDeviceId?: string;
+ }
+ 
+ const native = requireOptionalNativeModule<{
+@@ -61,12 +68,17 @@ function currentServer(): WearServer | null {
+   if (!auth) return null;
+   return {
+     serverUrl: auth.serverUrl,
+-    urls: auth.urls ?? [auth.serverUrl],
++    // With automatic switching off, the address is the user's choice there too.
++    urls: (auth.autoUrl && auth.urls) || [auth.serverUrl],
+     username: auth.username,
+     token: auth.token,
+     salt: auth.salt,
+     apiKey: auth.apiKey || undefined,
+     password: auth.password,
++    serverType: auth.serverType,
++    jfToken: auth.jfToken,
++    jfUserId: auth.jfUserId,
++    jfDeviceId: auth.jfDeviceId,
+   };
+ }
+ 
 -- 
 2.43.0
 

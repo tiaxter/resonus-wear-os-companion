@@ -73,6 +73,10 @@ object PhoneSync {
             apiKey = map.getString(SyncProtocol.Server.API_KEY),
             password = map.getString(SyncProtocol.Server.PASSWORD),
             name = map.getString(SyncProtocol.Server.NAME),
+            serverType = map.getString(SyncProtocol.Server.TYPE),
+            jfToken = map.getString(SyncProtocol.Server.JF_TOKEN),
+            jfUserId = map.getString(SyncProtocol.Server.JF_USER),
+            jfDeviceId = map.getString(SyncProtocol.Server.JF_DEVICE),
         )
     }
 }

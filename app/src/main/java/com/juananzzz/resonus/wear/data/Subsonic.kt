@@ -8,9 +8,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonTransformingSerializer
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 @Serializable
@@ -57,6 +59,7 @@ data class Playlist(
     val name: String,
     val coverArt: String? = null,
     val songCount: Int? = null,
+    val owner: String? = null,
     val entry: List<Song> = emptyList(),
 )
 
@@ -89,13 +92,19 @@ private data class Body(
     val artists: ArtistIndexes? = null,
     val artist: Artist? = null,
     val playlists: Playlists? = null,
-    val playlist: Playlist? = null,
+    @Serializable(with = MaybeInArray::class) val playlist: Playlist? = null,
     val starred2: Songs? = null,
     val searchResult3: SearchResult? = null,
     val song: Song? = null,
     val similarSongs2: Songs? = null,
     val randomSongs: Songs? = null,
 )
+
+/** Ampache 6 gives the one playlist as an array of one, out of spec. */
+private object MaybeInArray : JsonTransformingSerializer<Playlist>(Playlist.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        (element as? JsonArray)?.firstOrNull() ?: element
+}
 
 @Serializable
 private data class ArtistIndexes(val index: List<ArtistIndex> = emptyList())
@@ -115,8 +124,6 @@ private data class AlbumList(val album: List<Album> = emptyList())
 @Serializable
 private data class ApiError(val code: Int = 0, val message: String = "")
 
-class SubsonicException(message: String) : Exception(message)
-
 /**
  * The few Subsonic calls the watch needs, authenticated exactly as Resonus
  * does it (`authParams` in `src/api/subsonic.ts`): API key, else cleartext
@@ -125,63 +132,46 @@ class SubsonicException(message: String) : Exception(message)
 class SubsonicClient(
     private val auth: ServerAuth,
     private val http: OkHttpClient = defaultHttp,
-) {
+) : MusicServer() {
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
-    private val seen = ConcurrentHashMap<String, Any>()
-
-    /** What [fetch] last kept under [key], to draw while it is asked again. */
-    @Suppress("UNCHECKED_CAST")
-    fun <T : Any> seen(key: String): T? = seen[key] as T?
-
-    /** Runs [load] and keeps the answer, so going back to a screen does not start it over. */
-    suspend fun <T : Any> fetch(key: String, load: suspend SubsonicClient.() -> T): T =
-        load().also { seen[key] = it }
-
-    /** `newest`, `recent`, `frequent`, `random`, `starred`, `alphabeticalByName`… */
-    suspend fun albumList(type: String = "newest", size: Int = 30, offset: Int = 0): List<Album> =
+    override suspend fun albumList(type: String, size: Int, offset: Int): List<Album> =
         call("getAlbumList2", mapOf("type" to type, "size" to size.toString(), "offset" to offset.toString()))
             .albumList2?.album.orEmpty()
 
-    /** By name. The server gives 500 at once at most, so it is asked until it runs out. */
-    suspend fun allAlbums(): List<Album> = buildList {
-        do {
-            val page = albumList("alphabeticalByName", PAGE, offset = size)
-            addAll(page)
-        } while (page.size == PAGE)
-    }
+    override suspend fun album(id: String): Album =
+        call("getAlbum", mapOf("id" to id)).album ?: throw ServerException("Album non trovato")
 
-    suspend fun album(id: String): Album =
-        call("getAlbum", mapOf("id" to id)).album ?: throw SubsonicException("Album non trovato")
-
-    suspend fun artists(): List<Artist> =
+    override suspend fun artists(): List<Artist> =
         call("getArtists", emptyMap()).artists?.index.orEmpty().flatMap { it.artist }
 
-    /** The artist with their albums. */
-    suspend fun artist(id: String): Artist =
-        call("getArtist", mapOf("id" to id)).artist ?: throw SubsonicException("Artista non trovato")
+    override suspend fun artist(id: String): Artist =
+        call("getArtist", mapOf("id" to id)).artist ?: throw ServerException("Artista non trovato")
 
-    /** Without the ones a Jam's phones write to each other, which Resonus hides too. */
-    suspend fun playlists(): List<Playlist> =
-        call("getPlaylists", emptyMap()).playlists?.playlist.orEmpty().filterNot { it.name.startsWith(JAM) }
+    /**
+     * Without the ones Resonus hides too: what a Jam's phones write to each
+     * other, and the lists Ampache makes on its own.
+     */
+    override suspend fun playlists(): List<Playlist> =
+        call("getPlaylists", emptyMap()).playlists?.playlist.orEmpty()
+            .filterNot { it.name.startsWith(JAM) || (auth.serverType == "ampache" && it.owner == "System") }
 
-    /** The playlist with its songs. */
-    suspend fun playlist(id: String): Playlist =
-        call("getPlaylist", mapOf("id" to id)).playlist ?: throw SubsonicException("Playlist non trovata")
+    override suspend fun playlist(id: String): Playlist =
+        call("getPlaylist", mapOf("id" to id)).playlist ?: throw ServerException("Playlist non trovata")
 
-    suspend fun starredSongs(): List<Song> =
+    override suspend fun starredSongs(): List<Song> =
         call("getStarred2", emptyMap()).starred2?.song.orEmpty()
 
-    suspend fun search(query: String): SearchResult =
+    override suspend fun search(query: String): SearchResult =
         call(
             "search3",
-            mapOf("query" to query, "artistCount" to "5", "albumCount" to "10", "songCount" to "20"),
+            mapOf("query" to query, "artistCount" to "$SEARCH_ARTISTS", "albumCount" to "$SEARCH_ALBUMS", "songCount" to "$SEARCH_SONGS"),
         ).searchResult3 ?: SearchResult()
 
-    suspend fun song(id: String): Song =
-        call("getSong", mapOf("id" to id)).song ?: throw SubsonicException("Brano non trovato")
+    override suspend fun song(id: String): Song =
+        call("getSong", mapOf("id" to id)).song ?: throw ServerException("Brano non trovato")
 
-    suspend fun setStarred(songId: String, starred: Boolean) {
+    override suspend fun setStarred(songId: String, starred: Boolean) {
         call(if (starred) "star" else "unstar", mapOf("id" to songId))
     }
 
@@ -189,7 +179,7 @@ class SubsonicClient(
      * Songs that go with this one, without it. The server needs an outside
      * agent (Last.fm) to know the similar ones: with none, its genre has to do.
      */
-    suspend fun similarSongs(songId: String, count: Int = 50): List<Song> {
+    override suspend fun similarSongs(songId: String, count: Int): List<Song> {
         val similar = try {
             call("getSimilarSongs2", mapOf("id" to songId, "count" to count.toString())).similarSongs2?.song.orEmpty()
         } catch (e: CancellationException) {
@@ -203,22 +193,18 @@ class SubsonicClient(
             .randomSongs?.song.orEmpty().filter { it.id != songId }
     }
 
-    /**
-     * The stream URL, transcoded for a watch: a small bitrate saves battery
-     * and data, and what plays through earbuds can afford it.
-     */
-    fun streamUrl(songId: String, maxBitRate: Int = 128): String =
+    override fun streamUrl(songId: String, maxBitRate: Int): String =
         url("stream", mapOf("id" to songId, "maxBitRate" to maxBitRate.toString()))
 
-    fun coverArtUrl(coverId: String, size: Int = 160): String =
+    override fun coverArtUrl(coverId: String, size: Int): String =
         url("getCoverArt", mapOf("id" to coverId, "size" to size.toString()))
 
     private suspend fun call(endpoint: String, extra: Map<String, String>): Body = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url(endpoint, extra)).build()
         http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw SubsonicException("HTTP ${response.code}")
+            if (!response.isSuccessful) throw ServerException("HTTP ${response.code}")
             val body = json.decodeFromString(Envelope.serializer(), response.body!!.string()).response
-            if (body.status != "ok") throw SubsonicException(body.error?.message ?: "Errore del server")
+            if (body.status != "ok") throw ServerException(body.error?.message ?: "Errore del server")
             body
         }
     }
@@ -246,7 +232,6 @@ class SubsonicClient(
     }
 
     companion object {
-        private const val PAGE = 500
         private const val JAM = "__resonus_jam_"
 
         const val API_VERSION = "1.16.1"

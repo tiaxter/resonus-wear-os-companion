@@ -15,6 +15,7 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.GZIPInputStream
@@ -23,9 +24,14 @@ import java.util.zip.GZIPInputStream
  * The library through the phone, for a watch with no way of its own to the
  * server. While [isOn], what the screens ask of the server, covers included,
  * is asked of Resonus on the phone, which answers as the server would. If it
- * does not, the request goes on to the server as usual.
+ * does not, the request goes on to the server as usual, unless it is one that
+ * would not understand it ([hasSubsonic] false).
  */
-class PhoneLibrary(context: Context, private val isOn: () -> Boolean) : Interceptor {
+class PhoneLibrary(
+    context: Context,
+    private val isOn: () -> Boolean,
+    private val hasSubsonic: () -> Boolean,
+) : Interceptor {
     private val messages = Wearable.getMessageClient(context.applicationContext)
     private val nodes = Wearable.getNodeClient(context.applicationContext)
     private val json = Json { ignoreUnknownKeys = true }
@@ -56,7 +62,8 @@ class PhoneLibrary(context: Context, private val isOn: () -> Boolean) : Intercep
         val endpoint = request.url.pathSegments.last().removeSuffix(".view")
         if (endpoint !in BROWSING || !isOn()) return chain.proceed(request)
         // OkHttp calls this on a thread of its own, made to wait.
-        val answer = runBlocking { ask(endpoint, request.url) } ?: return chain.proceed(request)
+        val answer = runBlocking { ask(endpoint, request.url) }
+            ?: if (hasSubsonic()) return chain.proceed(request) else throw IOException("Il telefono non risponde")
         val type = if (endpoint == COVER) "image/jpeg" else "application/json"
         return Response.Builder()
             .request(request)
