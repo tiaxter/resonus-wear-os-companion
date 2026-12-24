@@ -29,5 +29,9 @@ object SyncProtocol {
         const val API_KEY = "apiKey"    // optional, OpenSubsonic
         const val PASSWORD = "password" // optional, cleartext-auth profiles only
         const val NAME = "name"         // optional
+        const val TYPE = "serverType"   // optional: jellyfin | navidrome | opensubsonic | ampache
+        const val JF_TOKEN = "jfToken"  // these three for Jellyfin only
+        const val JF_USER = "jfUserId"
+        const val JF_DEVICE = "jfDeviceId"
     }
 }

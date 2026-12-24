@@ -13,8 +13,8 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.data.SongList
-import com.juananzzz.resonus.wear.data.SubsonicClient
 import com.juananzzz.resonus.wear.playback.PlaybackSource
 import kotlinx.coroutines.flow.StateFlow
 
@@ -26,7 +26,7 @@ private val NavBackStackEntry.argId get() = arguments?.getString("id").orEmpty()
 
 @Composable
 fun ResonusWearNav(
-    client: SubsonicClient?,
+    client: MusicServer?,
     watch: PlaybackSource,
     phone: PlaybackSource,
     onPhone: StateFlow<Boolean>,

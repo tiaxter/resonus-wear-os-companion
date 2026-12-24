@@ -5,8 +5,8 @@ import android.net.Uri
 import android.os.SystemClock
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
+import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.data.SongList
-import com.juananzzz.resonus.wear.data.SubsonicClient
 import com.juananzzz.resonus.wear.sync.PhoneCommand
 import com.juananzzz.resonus.wear.sync.PhoneNow
 import com.juananzzz.resonus.wear.sync.QueueItem
@@ -101,7 +101,7 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
         }
     }
 
-    override fun play(client: SubsonicClient, list: SongList, startIndex: Int, shuffled: Boolean) {
+    override fun play(client: MusicServer, list: SongList, startIndex: Int, shuffled: Boolean) {
         val song = list.songs.getOrNull(startIndex)
         val start = PhoneCommand("", songId = song?.id, index = startIndex, shuffled = shuffled)
         press(

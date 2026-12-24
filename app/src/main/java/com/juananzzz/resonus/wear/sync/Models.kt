@@ -25,7 +25,17 @@ data class ServerAuth(
     val apiKey: String? = null,
     val password: String? = null,
     val name: String? = null,
-)
+    /** jellyfin | navidrome | opensubsonic | ampache. Null from an older phone app. */
+    val serverType: String? = null,
+    val jfToken: String? = null,
+    val jfUserId: String? = null,
+    val jfDeviceId: String? = null,
+) {
+    val isJellyfin get() = serverType == "jellyfin"
+
+    /** The addresses of this server, [serverUrl] among them, none twice. */
+    val addresses: List<String> get() = (urls + serverUrl).map { it.trimEnd('/') }.filter { it.isNotEmpty() }.distinct()
+}
 
 /**
  * What the watch asks of the phone, as JSON. `hello` every few seconds while

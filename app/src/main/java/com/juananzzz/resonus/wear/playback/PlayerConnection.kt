@@ -11,10 +11,11 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.data.Song
 import com.juananzzz.resonus.wear.data.SongList
-import com.juananzzz.resonus.wear.data.SubsonicClient
 import com.juananzzz.resonus.wear.sync.QueueItem
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -27,7 +28,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 enum class Repeat { Off, One, All }
 
@@ -70,7 +70,7 @@ data class NowPlaying(
 class PlayerConnection(
     private val context: Context,
     private val scope: CoroutineScope,
-    private val client: () -> SubsonicClient?,
+    private val client: () -> MusicServer?,
 ) : PlaybackSource {
     private val audio = context.getSystemService(AudioManager::class.java)
     private var controller: MediaController? = null
@@ -130,7 +130,7 @@ class PlayerConnection(
         controller = null
     }
 
-    override fun play(client: SubsonicClient, list: SongList, startIndex: Int, shuffled: Boolean) {
+    override fun play(client: MusicServer, list: SongList, startIndex: Int, shuffled: Boolean) {
         val c = controller ?: return
         if (list.songs.isEmpty()) return
         val songs = if (shuffled) list.songs.shuffled() else list.songs
@@ -145,7 +145,7 @@ class PlayerConnection(
         if (list.kind == SongList.Kind.Single) addSimilar(client, songs[start].id, orSay = null)
     }
 
-    private fun mediaItem(client: SubsonicClient, song: Song): MediaItem =
+    private fun mediaItem(client: MusicServer, song: Song): MediaItem =
         MediaItem.Builder()
             .setMediaId(song.id)
             .setUri(client.streamUrl(song.id))
@@ -159,6 +159,7 @@ class PlayerConnection(
                         Bundle().apply {
                             putString(ALBUM_ID, song.albumId)
                             putString(ARTIST_ID, song.artistId)
+                            song.duration?.let { putLong(DURATION, it * 1000L) }
                         },
                     )
                     .build(),
@@ -166,7 +167,7 @@ class PlayerConnection(
             .build()
 
     /** Puts songs like the current one, [songId], in place of the rest of the queue. */
-    private fun addSimilar(client: SubsonicClient, songId: String, orSay: String?) {
+    private fun addSimilar(client: MusicServer, songId: String, orSay: String?) {
         scope.launch {
             val similar = quietly { client.similarSongs(songId) }.orEmpty()
             val c = controller ?: return@launch
@@ -307,7 +308,8 @@ class PlayerConnection(
             isBuffering = player.playbackState == Player.STATE_BUFFERING,
             hasItem = player.currentMediaItem != null,
             positionMs = player.currentPosition,
-            durationMs = player.duration.coerceAtLeast(0),
+            // A song transcoded as it is sent does not say how long it is; the server did.
+            durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: ids?.getLong(DURATION) ?: 0L,
             songId = songId,
             albumId = ids?.getString(ALBUM_ID),
             artistId = ids?.getString(ARTIST_ID),
@@ -329,5 +331,6 @@ class PlayerConnection(
         const val MAX_QUEUE = 300
         const val ALBUM_ID = "albumId"
         const val ARTIST_ID = "artistId"
+        const val DURATION = "durationMs"
     }
 }
