@@ -3,6 +3,7 @@ package com.juananzzz.resonus.wear.playback
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
@@ -21,6 +22,25 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
+
+/**
+ * A song transcoded as it is sent has no length, and Media3 takes it for a
+ * live stream: the system's controls then get no position. Nothing here is
+ * live, and the library knows how long each song is.
+ */
+@OptIn(UnstableApi::class)
+private class LibraryPlayer(player: Player) : ForwardingPlayer(player) {
+    override fun isCurrentMediaItemLive(): Boolean = false
+
+    override fun getDuration(): Long {
+        val told = super.getDuration()
+        if (told != C.TIME_UNSET) return told
+        val known = currentMediaItem?.mediaMetadata?.extras?.getLong(PlayerConnection.DURATION) ?: 0L
+        return if (known > 0) known else C.TIME_UNSET
+    }
+
+    override fun getContentDuration(): Long = duration
+}
 
 /**
  * Standalone playback: the watch streams from the server itself. The session
@@ -55,7 +75,8 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         keepSleepTimer(player)
-        session = MediaSession.Builder(this, player)
+        leaveWithServer(player)
+        session = MediaSession.Builder(this, LibraryPlayer(player))
             .setBitmapLoader(
                 DataSourceBitmapLoader(MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor()), source),
             )
@@ -81,6 +102,25 @@ class PlaybackService : MediaSessionService() {
                     player.pause()
                     SleepTimer.clear()
                 }
+            }
+        }
+    }
+
+    /**
+     * The phone moved to another account: the queue is of the one before, and
+     * its ids would be asked of a server where they mean something else.
+     */
+    private fun leaveWithServer(player: ExoPlayer) {
+        val server = (application as ResonusWearApp).settings.server
+        scope.launch {
+            var before = server.value
+            server.collect { now ->
+                if (before?.isSameAccount(now) == false) {
+                    player.stop()
+                    player.clearMediaItems()
+                    SleepTimer.clear()
+                }
+                before = now
             }
         }
     }

@@ -327,10 +327,12 @@ class PlayerConnection(
         )
     }
 
-    private companion object {
-        const val MAX_QUEUE = 300
-        const val ALBUM_ID = "albumId"
-        const val ARTIST_ID = "artistId"
+    companion object {
+        private const val MAX_QUEUE = 300
+        private const val ALBUM_ID = "albumId"
+        private const val ARTIST_ID = "artistId"
+
+        /** Of a song, in the extras of its metadata: ms, from the library. */
         const val DURATION = "durationMs"
     }
 }

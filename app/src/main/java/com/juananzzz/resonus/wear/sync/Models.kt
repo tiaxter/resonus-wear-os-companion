@@ -35,6 +35,11 @@ data class ServerAuth(
 
     /** The addresses of this server, [serverUrl] among them, none twice. */
     val addresses: List<String> get() = (urls + serverUrl).map { it.trimEnd('/') }.filter { it.isNotEmpty() }.distinct()
+
+    /** The same library with the same ids, if maybe with a new login or one more address. */
+    fun isSameAccount(other: ServerAuth?): Boolean =
+        other != null && isJellyfin == other.isJellyfin && username == other.username &&
+            jfUserId == other.jfUserId && addresses.any { it in other.addresses }
 }
 
 /**
