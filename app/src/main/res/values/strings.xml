@@ -1,4 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Resonus</string>
+    <string name="app_name" translatable="false">Resonus</string>
+
+    <!-- Who plays, on the switch in Home: half of a small screen each. Keep them short. -->
+    <string name="source_phone">Phone</string>
+    <string name="source_watch">Watch</string>
+
+    <!-- Home and the library -->
+    <string name="search">Search</string>
+    <string name="library">Library</string>
+    <string name="recently_played">Recently played</string>
+    <string name="most_played">Most played</string>
+    <string name="recently_added">Recently added</string>
+
+    <!-- A shelf of albums picked at random -->
+    <string name="random">Random</string>
+    <string name="show_all">Show all</string>
+    <string name="playlists">Playlists</string>
+    <string name="favorites">Favorites</string>
+    <string name="artists">Artists</string>
+    <string name="albums">Albums</string>
+    <string name="songs">Songs</string>
+
+    <!-- One of them, in capitals over its name. The app's capitals are not Turkish ones: there, write it in capitals already. -->
+    <string name="album">Album</string>
+    <string name="playlist">Playlist</string>
+    <string name="play_shuffled">Play shuffled</string>
+
+    <!-- Search -->
+    <string name="search_label">Artists, albums, songs</string>
+    <string name="search_prompt">What are you looking for?</string>
+    <string name="search_change">Tap to change</string>
+    <string name="no_keyboard">Keyboard not available</string>
+
+    <!-- In place of a list -->
+    <string name="loading">Loading…</string>
+    <string name="no_albums">No albums</string>
+    <string name="no_playlists">No playlists</string>
+    <string name="no_artists">No artists</string>
+    <string name="no_songs">No songs</string>
+    <string name="no_results">No results</string>
+
+    <!-- The player. The first ones are read aloud by the screen reader. -->
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove from favorites</string>
+    <string name="nothing_playing">Nothing is playing</string>
+
+    <!-- Its menu -->
+    <string name="more">More</string>
+    <string name="queue">Queue</string>
+    <string name="queue_empty">Nothing in the queue</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="repeat">Repeat</string>
+
+    <!-- Of shuffle, repeat and the timer, under their name -->
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="repeat_one">This song</string>
+    <string name="repeat_all">The whole queue</string>
+    <string name="start_radio">Start radio</string>
+    <string name="similar_songs">Similar songs</string>
+    <string name="go_to_album">Go to album</string>
+    <string name="go_to_artist">Go to artist</string>
+
+    <!-- The sleep timer: pauses the music after a while -->
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_in">In %1$d min</string>
+    <string name="sleep_song_end">End of song</string>
+    <string name="turn_off">Turn off</string>
+
+    <!-- What the phone is up to, when the watch controls it. Resonus is the app: leave its name. -->
+    <string name="phone_connecting">Connecting to the phone…</string>
+    <string name="phone_closed">Open Resonus on your phone</string>
+    <string name="phone_unreachable">Resonus on your phone is not answering</string>
+
+    <!-- No server yet: all there is on the screen -->
+    <string name="setup">Open Resonus on your phone and sign in to your server: the watch gets it by itself.</string>
+
+    <!-- What went wrong -->
+    <string name="no_radio">No similar songs found</string>
+    <string name="cannot_play">Couldn\'t play it</string>
+    <string name="cannot_favorite">Couldn\'t update the favorites</string>
+    <string name="server_unreachable">Could not connect to the server</string>
+    <string name="server_error">Server error</string>
+    <string name="session_expired">Session expired: sign in again on the phone</string>
+    <string name="album_not_found">Album not found</string>
+    <string name="artist_not_found">Artist not found</string>
+    <string name="playlist_not_found">Playlist not found</string>
+    <string name="song_not_found">Song not found</string>
+
+    <plurals name="album_count">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
+    <plurals name="song_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="minute_count">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
 </resources>

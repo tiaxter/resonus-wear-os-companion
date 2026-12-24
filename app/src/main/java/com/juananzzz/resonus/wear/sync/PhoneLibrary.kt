@@ -3,6 +3,8 @@ package com.juananzzz.resonus.wear.sync
 import android.content.Context
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
+import com.juananzzz.resonus.wear.R
+import com.juananzzz.resonus.wear.data.ServerException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -15,7 +17,6 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.ByteArrayInputStream
-import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.GZIPInputStream
@@ -63,7 +64,7 @@ class PhoneLibrary(
         if (endpoint !in BROWSING || !isOn()) return chain.proceed(request)
         // OkHttp calls this on a thread of its own, made to wait.
         val answer = runBlocking { ask(endpoint, request.url) }
-            ?: if (hasSubsonic()) return chain.proceed(request) else throw IOException("Il telefono non risponde")
+            ?: if (hasSubsonic()) return chain.proceed(request) else throw ServerException(R.string.phone_unreachable)
         val type = if (endpoint == COVER) "image/jpeg" else "application/json"
         return Response.Builder()
             .request(request)

@@ -1,6 +1,7 @@
 package com.juananzzz.resonus.wear.data
 
 import android.net.Uri
+import com.juananzzz.resonus.wear.R
 import com.juananzzz.resonus.wear.sync.ServerAuth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -140,13 +141,13 @@ class SubsonicClient(
             .albumList2?.album.orEmpty()
 
     override suspend fun album(id: String): Album =
-        call("getAlbum", mapOf("id" to id)).album ?: throw ServerException("Album non trovato")
+        call("getAlbum", mapOf("id" to id)).album ?: throw ServerException(R.string.album_not_found)
 
     override suspend fun artists(): List<Artist> =
         call("getArtists", emptyMap()).artists?.index.orEmpty().flatMap { it.artist }
 
     override suspend fun artist(id: String): Artist =
-        call("getArtist", mapOf("id" to id)).artist ?: throw ServerException("Artista non trovato")
+        call("getArtist", mapOf("id" to id)).artist ?: throw ServerException(R.string.artist_not_found)
 
     /**
      * Without the ones Resonus hides too: what a Jam's phones write to each
@@ -157,7 +158,7 @@ class SubsonicClient(
             .filterNot { it.name.startsWith(JAM) || (auth.serverType == "ampache" && it.owner == "System") }
 
     override suspend fun playlist(id: String): Playlist =
-        call("getPlaylist", mapOf("id" to id)).playlist ?: throw ServerException("Playlist non trovata")
+        call("getPlaylist", mapOf("id" to id)).playlist ?: throw ServerException(R.string.playlist_not_found)
 
     override suspend fun starredSongs(): List<Song> =
         call("getStarred2", emptyMap()).starred2?.song.orEmpty()
@@ -169,7 +170,7 @@ class SubsonicClient(
         ).searchResult3 ?: SearchResult()
 
     override suspend fun song(id: String): Song =
-        call("getSong", mapOf("id" to id)).song ?: throw ServerException("Brano non trovato")
+        call("getSong", mapOf("id" to id)).song ?: throw ServerException(R.string.song_not_found)
 
     override suspend fun setStarred(songId: String, starred: Boolean) {
         call(if (starred) "star" else "unstar", mapOf("id" to songId))
@@ -202,9 +203,9 @@ class SubsonicClient(
     private suspend fun call(endpoint: String, extra: Map<String, String>): Body = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url(endpoint, extra)).build()
         http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw ServerException("HTTP ${response.code}")
+            if (!response.isSuccessful) throw ServerException(R.string.server_error, "HTTP ${response.code}")
             val body = json.decodeFromString(Envelope.serializer(), response.body!!.string()).response
-            if (body.status != "ok") throw ServerException(body.error?.message ?: "Errore del server")
+            if (body.status != "ok") throw ServerException(R.string.server_error, body.error?.message)
             body
         }
     }
