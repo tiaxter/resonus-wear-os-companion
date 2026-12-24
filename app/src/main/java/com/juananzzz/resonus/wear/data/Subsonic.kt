@@ -161,8 +161,9 @@ class SubsonicClient(
     suspend fun artist(id: String): Artist =
         call("getArtist", mapOf("id" to id)).artist ?: throw SubsonicException("Artista non trovato")
 
+    /** Without the ones a Jam's phones write to each other, which Resonus hides too. */
     suspend fun playlists(): List<Playlist> =
-        call("getPlaylists", emptyMap()).playlists?.playlist.orEmpty()
+        call("getPlaylists", emptyMap()).playlists?.playlist.orEmpty().filterNot { it.name.startsWith(JAM) }
 
     /** The playlist with its songs. */
     suspend fun playlist(id: String): Playlist =
@@ -246,6 +247,7 @@ class SubsonicClient(
 
     companion object {
         private const val PAGE = 500
+        private const val JAM = "__resonus_jam_"
 
         const val API_VERSION = "1.16.1"
         const val CLIENT_NAME = "Resonus Wear"
