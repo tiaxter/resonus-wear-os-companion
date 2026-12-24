@@ -60,7 +60,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** How far the crown scrolls from silence to full volume. */
-private val VOLUME_TRAVEL = 600.dp
+private val VOLUME_TRAVEL = 1200.dp
 
 /** The least the volume moves by: finer than this is only traffic to the phone. */
 private const val VOLUME_STEP = 0.04f
@@ -146,16 +146,10 @@ fun PlayerScreen(
             Box(Modifier.fillMaxSize().background(ResonusColors.CoverWash))
         }
         ProgressRing(now.progress)
-        // No side padding here: the controls need 160 dp of a 192 dp screen. The
-        // text above, higher up the circle, keeps its own narrower limits.
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // White, both: over a bright cover the accent and the grey do not read.
-            val level = turned
-            if (level != null) {
-                Overline("${(level * 100).roundToInt()}%", Glyph.Speaker, color = ResonusColors.Text)
-            } else {
-                Overline(if (onPhone) "Telefono" else "Orologio", if (onPhone) Glyph.Phone else Glyph.Cloud, color = ResonusColors.Text)
-            }
+        // Below the clock, which the system draws over the first 24 dp. No side
+        // padding: the controls need 160 dp of a 192 dp screen, and the text
+        // keeps its own narrower limits.
+        Column(Modifier.padding(top = Spacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 now.title.ifEmpty { now.notice ?: "Niente in riproduzione" },
                 style = theme.type.trackTitle,
@@ -163,16 +157,31 @@ fun PlayerScreen(
                 textAlign = TextAlign.Center,
                 maxLines = if (now.hasItem) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = Spacing.xs).widthIn(max = 140.dp),
+                modifier = Modifier.widthIn(max = 130.dp),
             )
-            Text(
-                now.artist,
-                style = theme.type.artist,
-                color = ResonusColors.Text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            // Who plays, as a glyph, and the artist; the volume in their place
+            // while the crown turns.
+            val level = turned
+            val source = if (onPhone) "Telefono" else "Orologio"
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 modifier = Modifier.widthIn(max = 150.dp),
-            )
+            ) {
+                PhosphorIcon(
+                    if (level != null) Glyph.Speaker else if (onPhone) Glyph.Phone else Glyph.Cloud,
+                    14.dp,
+                    ResonusColors.Text,
+                    label = if (level != null) "Volume" else source,
+                )
+                Text(
+                    if (level != null) "${(level * 100).roundToInt()}%" else now.artist.ifEmpty { source },
+                    style = theme.type.artist,
+                    color = ResonusColors.Text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
