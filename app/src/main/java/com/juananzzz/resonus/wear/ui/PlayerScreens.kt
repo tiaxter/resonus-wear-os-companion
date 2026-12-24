@@ -382,7 +382,7 @@ fun SleepScreen(player: PlaybackSource, onDone: () -> Unit) {
         if (sleep != null) {
             item {
                 ActionRow(
-                    Glyph.Moon,
+                    Glyph.XCircle,
                     stringResource(R.string.turn_off),
                     onClick = {
                         player.sleepIn(0)
@@ -396,17 +396,18 @@ fun SleepScreen(player: PlaybackSource, onDone: () -> Unit) {
         items(SLEEP_MINUTES.size) { index ->
             val minutes = SLEEP_MINUTES[index]
             ActionRow(
-                Glyph.Moon,
+                Glyph.Clock,
                 pluralStringResource(R.plurals.minute_count, minutes, minutes),
                 onClick = {
                     player.sleepIn(minutes)
                     onDone()
                 },
+                minutes = minutes,
             )
         }
         item {
             ActionRow(
-                Glyph.Moon,
+                Glyph.MusicNote,
                 stringResource(R.string.sleep_song_end),
                 onClick = {
                     player.sleepAtSongEnd()

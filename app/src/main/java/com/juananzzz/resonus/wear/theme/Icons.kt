@@ -42,6 +42,9 @@ enum class Glyph(val codepoint: Int, val fill: Boolean) {
     Person(0xE4C2, false),
     Sparkle(0xE6A2, false),
     Moon(0xE330, false),
+    Clock(0xE19A, false),
+    MusicNote(0xE33C, false),
+    XCircle(0xE4F8, false),
 }
 
 /** One Phosphor glyph, drawn at [size] in [color]. Decorative unless [label] is set. */

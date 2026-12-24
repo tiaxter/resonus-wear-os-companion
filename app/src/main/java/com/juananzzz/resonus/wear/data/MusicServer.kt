@@ -1,10 +1,11 @@
 package com.juananzzz.resonus.wear.data
 
 import androidx.annotation.StringRes
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
-/** The server said no: [told] in its own words, or else [text]. */
-class ServerException(@param:StringRes val text: Int, val told: String? = null) : Exception(told)
+/** No answer to show: why is [told], the server's own words, or else [text]. */
+class ServerException(@param:StringRes val text: Int, val told: String? = null) : IOException(told)
 
 /**
  * The music server as the watch sees it, whatever it speaks: Subsonic
