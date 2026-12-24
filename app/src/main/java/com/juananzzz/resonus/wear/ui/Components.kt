@@ -19,6 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -120,13 +123,7 @@ fun Overline(text: String, glyph: Glyph?, modifier: Modifier = Modifier, on: Boo
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         if (glyph != null) PhosphorIcon(glyph, 12.dp, color)
-        Text(
-            text.uppercase(),
-            style = Resonus.theme.type.overline,
-            color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        ScrollingText(text.uppercase(), Resonus.theme.type.overline, color)
     }
 }
 
@@ -142,10 +139,12 @@ fun LibraryRow(
     badge: Glyph? = null,
 ) {
     val theme = Resonus.theme
+    var middle by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
+            .onMiddleRow { middle = it }
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = Sizes.row)
             .alpha(if (dim) Opacity.DIM else 1f)
             .clip(RoundedCornerShape(theme.radius.xl))
             .background(ResonusColors.SurfaceRaised)
@@ -166,21 +165,9 @@ fun LibraryRow(
             )
         }
         Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = theme.type.rowTitle,
-                color = if (playing) theme.accent else ResonusColors.Text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            ScrollingText(title, theme.type.rowTitle, if (playing) theme.accent else ResonusColors.Text, moving = middle)
             if (!subtitle.isNullOrEmpty()) {
-                Text(
-                    subtitle,
-                    style = theme.type.rowSubtitle,
-                    color = ResonusColors.TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                ScrollingText(subtitle, theme.type.rowSubtitle, ResonusColors.TextSecondary, moving = middle)
             }
         }
         if (badge != null) PhosphorIcon(badge, 16.dp, theme.accent)
@@ -198,10 +185,12 @@ fun ActionRow(
 ) {
     val theme = Resonus.theme
     val ink = if (on) theme.accent else ResonusColors.Text
+    var middle by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
+            .onMiddleRow { middle = it }
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = Sizes.row)
             .clip(RoundedCornerShape(theme.radius.xl))
             .background(ResonusColors.SurfaceRaised)
             .clickable(role = Role.Button, onClick = onClick)
@@ -211,15 +200,9 @@ fun ActionRow(
     ) {
         PhosphorIcon(glyph, Sizes.iconControl, ink)
         Column(Modifier.weight(1f)) {
-            Text(title, style = theme.type.rowTitle, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            ScrollingText(title, theme.type.rowTitle, ink, moving = middle)
             if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = theme.type.rowSubtitle,
-                    color = ResonusColors.TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                ScrollingText(subtitle, theme.type.rowSubtitle, ResonusColors.TextSecondary, moving = middle)
             }
         }
     }

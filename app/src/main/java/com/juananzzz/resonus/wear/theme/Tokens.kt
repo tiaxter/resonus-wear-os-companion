@@ -53,6 +53,7 @@ object Spacing {
 
 object Sizes {
     val tapMin = 48.dp
+    val row = 52.dp
     val playButton = 56.dp
     val coverRow = 36.dp
     val iconSkip = 28.dp
