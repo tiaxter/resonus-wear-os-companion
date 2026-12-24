@@ -3,10 +3,12 @@ name: "Si parte da un brano scelto o in ordine casuale"
 ---
 - runFlow: ../subflows/open.yaml
 - scrollUntilVisible:
+    timeout: 60000
     element: "Aurora"
     centerElement: true
 - tapOn: "Aurora"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Sale"
     centerElement: true
 - tapOn: "Sale"
@@ -16,6 +18,7 @@ name: "Si parte da un brano scelto o in ordine casuale"
 - assertVisible: "Ritorno"
 - back
 - scrollUntilVisible:
+    timeout: 60000
     element: "Riproduci in ordine casuale"
     direction: UP
     centerElement: true

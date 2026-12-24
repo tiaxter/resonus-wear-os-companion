@@ -4,13 +4,12 @@ name: "Il player cambia brano, si svuota e torna in Home"
 - runFlow: ../subflows/play-aurora.yaml
 - tapOn: "Successivo"
 - assertVisible: "Vento"
-# Past the first seconds of a song this only goes back to its start.
-- repeat:
-    while:
-      notVisible: "Alba"
-    times: 3
-    commands:
-      - tapOn: "Precedente"
+# Twice, quickly: past the first seconds of a song, once only goes back to its
+# start. On the first song the second press changes nothing.
+- tapOn:
+    text: "Precedente"
+    repeat: 2
+    delay: 300
 - assertVisible: "Alba"
 
 # Home shows what is on, and leads back to it.
@@ -18,6 +17,7 @@ name: "Il player cambia brano, si svuota e torna in Home"
     start: "50%, 80%"
     end: "50%, 30%"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Alba"
     direction: UP
     centerElement: true

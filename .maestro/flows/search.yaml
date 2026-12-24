@@ -5,6 +5,7 @@ name: "Cerca apre la tastiera del sistema e si può annullare"
 # typed: this is the way in and out of it. The results are not covered.
 - runFlow: ../subflows/open.yaml
 - scrollUntilVisible:
+    timeout: 60000
     element: "Cerca"
     centerElement: true
 - tapOn: "Cerca"

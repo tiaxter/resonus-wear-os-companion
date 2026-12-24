@@ -9,15 +9,18 @@ name: "Il cuore aggiunge ai preferiti e li toglie"
     start: "50%, 80%"
     end: "50%, 30%"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Libreria"
     direction: UP
     centerElement: true
 - tapOn: "Libreria"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Preferiti"
     centerElement: true
 - tapOn: "Preferiti"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Alba"
     centerElement: true
 - tapOn: "Alba"

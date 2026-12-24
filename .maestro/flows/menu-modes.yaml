@@ -6,6 +6,7 @@ name: "Altro: casuale, ripeti e timer"
 - assertNotVisible: "Attivo"
 
 - scrollUntilVisible:
+    timeout: 60000
     element: "Casuale"
     centerElement: true
 - tapOn: "Casuale"
@@ -14,6 +15,7 @@ name: "Altro: casuale, ripeti e timer"
 - assertNotVisible: "Attivo"
 
 - scrollUntilVisible:
+    timeout: 60000
     element: "Ripeti"
     centerElement: true
 - tapOn: "Ripeti"
@@ -24,16 +26,19 @@ name: "Altro: casuale, ripeti e timer"
 - assertNotVisible: "Tutta la coda"
 
 - scrollUntilVisible:
+    timeout: 60000
     element: "Timer"
     centerElement: true
 - tapOn: "Timer"
 - scrollUntilVisible:
+    timeout: 60000
     element: "15 minuti"
     centerElement: true
 - tapOn: "15 minuti"
 - assertVisible: "Tra 1[45] min"
 - tapOn: "Timer"
 - scrollUntilVisible:
+    timeout: 60000
     element: "A fine brano"
     centerElement: true
 - tapOn: "A fine brano"
@@ -42,6 +47,7 @@ name: "Altro: casuale, ripeti e timer"
 - assertVisible: "A fine brano"
 - tapOn: "Timer"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Disattiva"
     direction: UP
     centerElement: true

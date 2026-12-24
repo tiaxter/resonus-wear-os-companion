@@ -3,6 +3,7 @@ appId: com.juananzzz.resonus.e2e
 # From Home: the album "Aurora" from its first song, "Alba".
 - runFlow: open.yaml
 - scrollUntilVisible:
+    timeout: 60000
     element: "Aurora"
     centerElement: true
 - tapOn: "Aurora"

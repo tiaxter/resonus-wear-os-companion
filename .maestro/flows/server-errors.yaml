@@ -9,6 +9,7 @@ name: "Gli errori del server si leggono, in Home e nelle liste"
     visible: "Cerca"
     timeout: 30000
 - scrollUntilVisible:
+    timeout: 60000
     element: "Accesso negato"
 - launchApp:
     clearState: true
@@ -18,8 +19,10 @@ name: "Gli errori del server si leggono, in Home e nelle liste"
     visible: "Cerca"
     timeout: 30000
 - scrollUntilVisible:
+    timeout: 60000
     element: "HTTP 503"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Libreria"
     direction: UP
     centerElement: true

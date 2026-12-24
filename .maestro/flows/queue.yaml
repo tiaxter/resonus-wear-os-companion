@@ -6,6 +6,7 @@ name: "La coda salta a un brano e la radio la sostituisce"
 - tapOn: "Coda"
 - assertVisible: "Alba"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Sale"
     centerElement: true
 - tapOn: "Sale"
@@ -18,6 +19,7 @@ name: "La coda salta a un brano e la radio la sostituisce"
 
 - runFlow: ../subflows/open-menu.yaml
 - scrollUntilVisible:
+    timeout: 60000
     element: "Avvia radio"
     centerElement: true
 - tapOn: "Avvia radio"
@@ -26,6 +28,7 @@ name: "La coda salta a un brano e la radio la sostituisce"
 - assertVisible: "Sale"
 - runFlow: ../subflows/open-menu.yaml
 - scrollUntilVisible:
+    timeout: 60000
     element: "Coda"
     direction: UP
 - tapOn: "Coda"

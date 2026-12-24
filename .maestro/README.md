@@ -47,3 +47,5 @@ Not covered: search results (the input is the system's and differs from watch to
 - `launchApp` takes a `scenario` argument: `full`, `empty`, `denied` or `down`. Without it the app has no server.
 - Text is matched whole and without regard to case: "Album" does not match "Nessun album".
 - Bring a row to the middle with `centerElement: true` before tapping it: at the edge of a round screen it is small, or cut.
+- Give every `scrollUntilVisible` a `timeout: 60000`: on a real watch one swipe can hang for longer than the 20 seconds Maestro allows.
+- A tap can take Maestro 3 to 13 seconds on a watch, and with headphones the song goes on meanwhile.

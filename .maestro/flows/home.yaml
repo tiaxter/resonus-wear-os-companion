@@ -5,23 +5,30 @@ name: "Home mostra gli scaffali e apre gli album"
 - assertVisible: "Telefono"
 - assertVisible: "Orologio"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Ascoltati di recente"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Bassa marea"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Più ascoltati"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Città di vetro"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Aggiunti di recente"
 # Only the shelf with more than three albums has it.
 - scrollUntilVisible:
+    timeout: 60000
     element: "Mostra tutti"
     centerElement: true
 - tapOn: "Mostra tutti"
 - assertVisible: "Aggiunti di recente"
 - assertNotVisible: "Mostra tutti"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Aurora"
     centerElement: true
 - tapOn: "Aurora"
@@ -32,6 +39,8 @@ name: "Home mostra gli scaffali e apre gli album"
 - back
 - assertVisible: "Mostra tutti"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Casuali"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Deserto blu"
