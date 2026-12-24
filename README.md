@@ -2,9 +2,9 @@
 
 Wear OS companion for [Resonus](https://github.com/juananzzz/resonus), in the style of the "Resonus for Wear OS" design system.
 
-**Status:** skeleton (0.1.0). Two modes, picked with the switch at the top of the library: **Orologio** (standalone), where the watch plays from the server on its own (Navidrome, OpenSubsonic, Ampache or Jellyfin), and **Telefono** (remote control), where it controls Resonus on the phone.
+**Status:** skeleton (0.1.0). Two modes, picked with the switch at the top of the library: **Watch** (standalone), where the watch plays from the server on its own (Navidrome, OpenSubsonic, Ampache or Jellyfin), and **Phone** (remote control), where it controls Resonus on the phone.
 
-Pick who plays: the phone, with the watch as its remote control, or the watch on its own.
+The names and covers in these pictures are made up.
 
 <p align="center">
   <img src="docs/screenshots/source.png" width="180" alt="The top of Home: the switch between Phone and Watch, and what the phone is playing">
@@ -34,12 +34,12 @@ Pick who plays: the phone, with the watch as its remote control, or the watch on
 - Home: what is playing, search (voice or keyboard), the library, and albums listened to recently, most played, newly added and random.
 - Library: playlists, favourite songs, artists and all the albums, with the crown to scroll. Albums, playlists and favourites play in order or shuffled.
 - Player: blurred cover art, progress ring around the edge, previous/play/next, favourite. Long press on play = stop and clear (as in Resonus). The crown turns the volume, a swipe down shows the cover alone (tap = play/pause, double tap = next, swipe up = back) and a swipe up goes to Home.
-- "Altro" in the player: queue, shuffle, repeat, sleep timer, a mix of similar songs, and the song's album and artist.
+- "More" in the player: queue, shuffle, repeat, sleep timer, a mix of similar songs, and the song's album and artist.
 - All of it works on the phone too, as a remote control. Resonus has to be open there, background included. In this mode the lists and the covers come through the phone, so the watch needs no way of its own to the server; with the phone offline they are its downloads.
 - Playback with Media3 in a `MediaSessionService`: system controls, 128 kbps streaming, and no speaker on Wear (it asks for Bluetooth headphones).
 - Several addresses for one server (home, outside): with automatic switching on in Resonus, the watch finds by itself the one that answers, whenever the network changes or a request fails.
 
-Without Wi-Fi, Wear OS sends the watch's traffic through the paired phone by itself, so "Orologio" needs nothing special there.
+Without Wi-Fi, Wear OS sends the watch's traffic through the paired phone by itself, so "Watch" needs nothing special there.
 
 ## Plain http
 
