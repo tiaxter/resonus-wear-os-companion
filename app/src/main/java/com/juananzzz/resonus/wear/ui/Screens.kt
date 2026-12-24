@@ -18,7 +18,7 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Text
-import com.juananzzz.resonus.wear.data.SubsonicClient
+import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.theme.Resonus
 import com.juananzzz.resonus.wear.theme.ResonusColors
 import com.juananzzz.resonus.wear.theme.Spacing
@@ -38,10 +38,10 @@ sealed interface Loaded<out T> {
  */
 @Composable
 fun <T : Any> load(
-    client: SubsonicClient,
+    client: MusicServer,
     key: String,
     refresh: Boolean = true,
-    block: suspend SubsonicClient.() -> T,
+    block: suspend MusicServer.() -> T,
 ): State<Loaded<T>> {
     val before = client.seen<T>(key)
     return produceState<Loaded<T>>(before?.let { Loaded.Ok(it) } ?: Loaded.Loading, client, key) {

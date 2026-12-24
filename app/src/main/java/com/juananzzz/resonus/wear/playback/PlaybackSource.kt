@@ -1,7 +1,7 @@
 package com.juananzzz.resonus.wear.playback
 
+import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.data.SongList
-import com.juananzzz.resonus.wear.data.SubsonicClient
 import com.juananzzz.resonus.wear.sync.QueueItem
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +17,7 @@ interface PlaybackSource {
     val problems: SharedFlow<String>
 
     /** [shuffled] deals the list once, and leaves the shuffle mode as it is. */
-    fun play(client: SubsonicClient, list: SongList, startIndex: Int = 0, shuffled: Boolean = false)
+    fun play(client: MusicServer, list: SongList, startIndex: Int = 0, shuffled: Boolean = false)
     fun toggle()
     fun next()
     fun previous()

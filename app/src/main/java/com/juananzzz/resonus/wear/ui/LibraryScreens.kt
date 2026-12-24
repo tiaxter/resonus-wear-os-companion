@@ -27,8 +27,8 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.input.RemoteInputIntentHelper
 import com.juananzzz.resonus.wear.data.Album
 import com.juananzzz.resonus.wear.data.Artist
+import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.data.SongList
-import com.juananzzz.resonus.wear.data.SubsonicClient
 import com.juananzzz.resonus.wear.playback.PlaybackSource
 import com.juananzzz.resonus.wear.theme.Glyph
 import com.juananzzz.resonus.wear.theme.Resonus
@@ -58,7 +58,7 @@ private const val ON_HOME = 3
 private const val SHELF_SIZE = 30
 
 @Composable
-private fun shelf(client: SubsonicClient, shelf: Shelf) =
+private fun shelf(client: MusicServer, shelf: Shelf) =
     // Random ones asked again would change under the finger.
     load(client, "albums/${shelf.type}", refresh = shelf != Shelf.Random) {
         if (shelf == Shelf.All) allAlbums() else albumList(shelf.type, SHELF_SIZE)
@@ -66,7 +66,7 @@ private fun shelf(client: SubsonicClient, shelf: Shelf) =
 
 @Composable
 fun HomeScreen(
-    client: SubsonicClient,
+    client: MusicServer,
     player: PlaybackSource,
     onPhone: Boolean,
     onSource: (phone: Boolean) -> Unit,
@@ -117,7 +117,7 @@ fun HomeScreen(
 
 /** [group] keeps the keys apart when an album is on the screen more than once. */
 private fun TransformingLazyColumnScope.albumRows(
-    client: SubsonicClient,
+    client: MusicServer,
     albums: List<Album>,
     group: String,
     onAlbum: (id: String) -> Unit,
@@ -133,7 +133,7 @@ private fun TransformingLazyColumnScope.albumRows(
 }
 
 private fun TransformingLazyColumnScope.artistRows(
-    client: SubsonicClient,
+    client: MusicServer,
     artists: List<Artist>,
     onArtist: (id: String) -> Unit,
 ) {
@@ -163,7 +163,7 @@ fun LibraryScreen(
 }
 
 @Composable
-fun AlbumsScreen(client: SubsonicClient, shelf: Shelf, onAlbum: (id: String) -> Unit) {
+fun AlbumsScreen(client: MusicServer, shelf: Shelf, onAlbum: (id: String) -> Unit) {
     val albums by shelf(client, shelf)
     ListScreen(shelf.title) {
         whenLoaded(albums) {
@@ -174,7 +174,7 @@ fun AlbumsScreen(client: SubsonicClient, shelf: Shelf, onAlbum: (id: String) -> 
 }
 
 @Composable
-fun PlaylistsScreen(client: SubsonicClient, onPlaylist: (id: String) -> Unit) {
+fun PlaylistsScreen(client: MusicServer, onPlaylist: (id: String) -> Unit) {
     val state by load(client, "playlists") { playlists() }
     ListScreen("Playlist") {
         whenLoaded(state) { list ->
@@ -194,7 +194,7 @@ fun PlaylistsScreen(client: SubsonicClient, onPlaylist: (id: String) -> Unit) {
 private fun songs(count: Int) = if (count == 1) "1 brano" else "$count brani"
 
 @Composable
-fun ArtistsScreen(client: SubsonicClient, onArtist: (id: String) -> Unit) {
+fun ArtistsScreen(client: MusicServer, onArtist: (id: String) -> Unit) {
     val state by load(client, "artists") { artists() }
     ListScreen("Artisti") {
         whenLoaded(state) {
@@ -205,7 +205,7 @@ fun ArtistsScreen(client: SubsonicClient, onArtist: (id: String) -> Unit) {
 }
 
 @Composable
-fun ArtistScreen(client: SubsonicClient, artistId: String, onAlbum: (id: String) -> Unit) {
+fun ArtistScreen(client: MusicServer, artistId: String, onAlbum: (id: String) -> Unit) {
     val state by load(client, "artist/$artistId") { artist(artistId) }
     ListScreen((state as? Loaded.Ok)?.value?.name) {
         whenLoaded(state) {
@@ -216,7 +216,7 @@ fun ArtistScreen(client: SubsonicClient, artistId: String, onAlbum: (id: String)
 }
 
 @Composable
-fun AlbumScreen(client: SubsonicClient, albumId: String, player: PlaybackSource, onPlay: OnPlay) {
+fun AlbumScreen(client: MusicServer, albumId: String, player: PlaybackSource, onPlay: OnPlay) {
     val state by load(client, "album/$albumId") {
         album(albumId).let { it.artist to SongList(SongList.Kind.Album, it.id, it.name, it.song) }
     }
@@ -224,7 +224,7 @@ fun AlbumScreen(client: SubsonicClient, albumId: String, player: PlaybackSource,
 }
 
 @Composable
-fun PlaylistScreen(client: SubsonicClient, playlistId: String, player: PlaybackSource, onPlay: OnPlay) {
+fun PlaylistScreen(client: MusicServer, playlistId: String, player: PlaybackSource, onPlay: OnPlay) {
     val state by load(client, "playlist/$playlistId") {
         playlist(playlistId).let { "Playlist" to SongList(SongList.Kind.Playlist, it.id, it.name, it.entry) }
     }
@@ -232,7 +232,7 @@ fun PlaylistScreen(client: SubsonicClient, playlistId: String, player: PlaybackS
 }
 
 @Composable
-fun StarredScreen(client: SubsonicClient, player: PlaybackSource, onPlay: OnPlay) {
+fun StarredScreen(client: MusicServer, player: PlaybackSource, onPlay: OnPlay) {
     val state by load(client, "starred") {
         "Libreria" to SongList(SongList.Kind.Starred, "starred", "Preferiti", starredSongs())
     }
@@ -298,7 +298,7 @@ private const val QUERY = "query"
 /** Opens on the system's own input, voice or keyboard, and lists what comes of it. */
 @Composable
 fun SearchScreen(
-    client: SubsonicClient,
+    client: MusicServer,
     onArtist: (id: String) -> Unit,
     onAlbum: (id: String) -> Unit,
     onPlay: OnPlay,

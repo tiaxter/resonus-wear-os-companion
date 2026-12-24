@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as ResonusWearApp
-        player = PlayerConnection(this, lifecycleScope) { app.client.value }
+        player = PlayerConnection(this, lifecycleScope) { app.direct.value }
         // On the app's scope, so the goodbye still goes out as the activity closes.
         val phone = PhonePlayer(this, app.appScope)
         lifecycleScope.launch {
