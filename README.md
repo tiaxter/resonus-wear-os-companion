@@ -4,12 +4,29 @@ Wear OS companion for [Resonus](https://github.com/juananzzz/resonus), in the st
 
 **Status:** skeleton (0.1.0). Two modes, picked with the switch at the top of the library: **Orologio** (standalone), where the watch plays from the server on its own (Navidrome, OpenSubsonic, Ampache or Jellyfin), and **Telefono** (remote control), where it controls Resonus on the phone.
 
+Pick who plays: the phone, with the watch as its remote control, or the watch on its own.
+
 <p align="center">
-  <img src="docs/screenshots/home.png" width="190" alt="Home: the albums listened to recently">
-  <img src="docs/screenshots/album.png" width="190" alt="An album: play, shuffle and its songs">
-  <img src="docs/screenshots/player.png" width="190" alt="The player, over the blurred cover">
-  <img src="docs/screenshots/menu.png" width="190" alt="The player's menu: shuffle on, repeat off">
+  <img src="docs/screenshots/source.png" width="180" alt="The top of Home: the switch between Phone and Watch, and what the phone is playing">
+  <img src="docs/screenshots/phone-player.png" width="180" alt="The player in Phone mode">
+  <img src="docs/screenshots/phone-queue.png" width="180" alt="The queue playing on the phone">
 </p>
+
+**On the phone:** see and control what is playing there, and jump to any song of its current queue.
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="180" alt="Home: recently played">
+  <img src="docs/screenshots/artists.png" width="180" alt="All the artists">
+  <img src="docs/screenshots/albums.png" width="180" alt="All the albums">
+  <img src="docs/screenshots/search.png" width="180" alt="Search results: artists and songs">
+</p>
+<p align="center">
+  <img src="docs/screenshots/album.png" width="180" alt="An album: play, shuffle and its songs">
+  <img src="docs/screenshots/player.png" width="180" alt="The player in Watch mode, over the blurred cover">
+  <img src="docs/screenshots/menu.png" width="180" alt="The player's menu: shuffle on, repeat off">
+</p>
+
+**In both modes:** the whole library, search, and the player with its menu.
 
 ## What it already does
 

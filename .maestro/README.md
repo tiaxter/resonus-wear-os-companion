@@ -22,7 +22,9 @@ To clean up: `adb uninstall com.juananzzz.resonus.e2e`.
 
 ## The README's screenshots
 
-`.maestro/run.sh .maestro/screenshots.yaml` takes the ones in `docs/screenshots`, in English and with the made-up library, and leaves them in the folder it is run from. They come out square: the ones in the README are cut to the round screen, with the corners transparent. `screenshots-search.yaml` takes the search results on its own, because it types on the system's keyboard, and not every watch lets it. `screenshots-phone.yaml` takes the remote control, with a made-up phone (`FakePhone.kt`). They are not tests, so the full run leaves them out. With Bluetooth headphones connected the player shows a song playing.
+`.maestro/run.sh .maestro/screenshots.yaml` takes the ones in `docs/screenshots`, in English and with the made-up library, and leaves them in the folder it is run from. They come out square: the ones in the README are cut to the round screen, with the corners transparent. `screenshots-phone.yaml` takes the remote control, with a made-up phone (`FakePhone.kt`). They are not tests, so the full run leaves them out. With Bluetooth headphones connected the player shows a song playing.
+
+`search.png` is taken by hand, as the input is the system's and differs from watch to watch: in the app that `screenshots.yaml` leaves open in English, search for "co", bring "Nina Costa" to the middle, then `adb exec-out screencap -p > search.png`.
 
 ## What there is
 
