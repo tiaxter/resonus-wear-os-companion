@@ -1,0 +1,76 @@
+appId: com.juananzzz.resonus.e2e
+name: "Schermate per il README"
+---
+- launchApp:
+    clearState: true
+    arguments:
+      scenario: full
+      language: en
+- extendedWaitUntil:
+    visible: "Search"
+    timeout: 30000
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Aurora"
+    centerElement: true
+# The covers fade in, and the scroll indicator goes away.
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: home
+
+# The library: all the artists, then all the albums.
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Library"
+    direction: UP
+    centerElement: true
+- tapOn: "Library"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Artists"
+    centerElement: true
+- tapOn: "Artists"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Nina Costa"
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: artists
+- back
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Albums"
+    centerElement: true
+- tapOn: "Albums"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Aurora"
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: albums
+
+- tapOn: "Aurora"
+- assertVisible: "Play shuffled"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: album
+- tapOn: "Play"
+- extendedWaitUntil:
+    visible: "Next"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: player
+- tapOn: "More"
+- assertVisible: "Queue"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Shuffle"
+    centerElement: true
+- tapOn: "Shuffle"
+- assertVisible: "On"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: menu

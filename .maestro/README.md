@@ -20,6 +20,12 @@ One flow: `.maestro/run.sh .maestro/flows/player.yaml`. It finds the watch by it
 
 To clean up: `adb uninstall com.juananzzz.resonus.e2e`.
 
+## The README's screenshots
+
+`.maestro/run.sh .maestro/screenshots.yaml` takes the ones in `docs/screenshots`, in English and with the made-up library, and leaves them in the folder it is run from. They come out square: the ones in the README are cut to the round screen, with the corners transparent. It is not a test, so the full run leaves it out. With Bluetooth headphones connected the player shows a song playing.
+
+`search.png` is taken by hand, as the input is the system's and differs from watch to watch: in the app that `screenshots.yaml` leaves open in English, search for "co", bring "Nina Costa" to the middle, then `adb exec-out screencap -p > search.png`. `source.png` and the `phone-` ones need a phone that answers, which this build does not have yet.
+
 ## What there is
 
 | Flow | Covers |
@@ -44,8 +50,8 @@ Not covered: search results (the input is the system's and differs from watch to
 ## Writing more
 
 - Start from `subflows/open.yaml` (Home) or `subflows/play-aurora.yaml` (the player). The library to expect is in `FakeSubsonic.kt`.
-- `launchApp` takes a `scenario` argument: `full`, `empty`, `denied` or `down`. Without it the app has no server.
-- Texts are the Italian ones (`values-it/strings.xml`): the `e2e` build is always in Italian, whatever the watch is set to.
+- `launchApp` takes a `scenario` argument: `full`, `empty`, `denied` or `down`. Without it the app has no server. `language` (`en`) changes the language, which is Italian without it.
+- Texts are the Italian ones (`values-it/strings.xml`): the `e2e` build is in Italian, whatever the watch is set to.
 - Text is matched whole and without regard to case: "Album" does not match "Nessun album".
 - Bring a row to the middle with `centerElement: true` before tapping it: at the edge of a round screen it is small, or cut.
 - Give every `scrollUntilVisible` a `timeout: 60000`: on a real watch one swipe can hang for longer than the 20 seconds Maestro allows.

@@ -1,21 +1,102 @@
 # Resonus Wear
 
-Wear OS companion for [Resonus](https://github.com/juananzzz/resonus), in the style of the "Resonus for Wear OS" design system.
+The Wear OS companion for [Resonus](https://github.com/juananzzz/resonus): your own music server on your wrist, played by the watch itself or by your phone.
 
-**Status:** skeleton (0.1.0). Two modes, picked with the switch at the top of the library: **Orologio** (standalone), where the watch plays from the server on its own (Navidrome, OpenSubsonic, Ampache or Jellyfin), and **Telefono** (remote control), where it controls Resonus on the phone.
+<p align="center">
+  <img src="docs/screenshots/source.png" width="200" alt="Home: the switch between Phone and Watch, and what is playing">
+  <img src="docs/screenshots/player.png" width="200" alt="The player, over the blurred cover">
+  <img src="docs/screenshots/albums.png" width="200" alt="All the albums">
+</p>
 
-## What it already does
+It works with Navidrome, OpenSubsonic, Ampache and Jellyfin. It is an early version (0.1.0), and for now you have to build it yourself, together with Resonus: see [what you need](#what-you-need).
 
-- Receives the **theme** (accent, including the Material You one; round/pointier corners; text size) and the **server** (URL, user, token+salt; not the password, except for profiles that require it; for Jellyfin, the phone's session token) from the phone. Nothing to type on your wrist.
-- Home: what is playing, search (voice or keyboard), the library, and albums listened to recently, most played, newly added and random.
-- Library: playlists, favourite songs, artists and all the albums, with the crown to scroll. Albums, playlists and favourites play in order or shuffled.
-- Player: blurred cover art, progress ring around the edge, previous/play/next, favourite. Long press on play = stop and clear (as in Resonus). The crown turns the volume, a swipe down shows the cover alone (tap = play/pause, double tap = next, swipe up = back) and a swipe up goes to Home.
-- "Altro" in the player: queue, shuffle, repeat, sleep timer, a mix of similar songs, and the song's album and artist.
-- All of it works on the phone too, as a remote control. Resonus has to be open there, background included. In this mode the lists and the covers come through the phone, so the watch needs no way of its own to the server; with the phone offline they are its downloads.
-- Playback with Media3 in a `MediaSessionService`: system controls, 128 kbps streaming, and no speaker on Wear (it asks for Bluetooth headphones).
-- Several addresses for one server (home, outside): with automatic switching on in Resonus, the watch finds by itself the one that answers, whenever the network changes or a request fails.
+## Features
 
-Without Wi-Fi, Wear OS sends the watch's traffic through the paired phone by itself, so "Orologio" needs nothing special there.
+### Two ways to listen
+
+<p align="center">
+  <img src="docs/screenshots/source.png" width="180" alt="The switch between Phone and Watch, at the top of Home">
+</p>
+
+The switch at the top of Home chooses who plays:
+
+- **Watch**: it streams from the server on its own, to Bluetooth headphones. Without Wi-Fi, Wear OS goes through the paired phone by itself.
+- **Phone**: the watch is a remote control for Resonus on the phone.
+
+### Control the phone
+
+<p align="center">
+  <img src="docs/screenshots/phone-player.png" width="180" alt="The player, with what the phone is playing">
+  <img src="docs/screenshots/phone-queue.png" width="180" alt="The phone's current queue">
+</p>
+
+- See what the phone is playing, pause it, change song and turn its volume.
+- Open the phone's current queue and jump to any song in it.
+- Browse the library and start an album, a playlist or a song on the phone.
+- Lists and covers come through the phone, so the watch needs no connection of its own to the server. With the phone offline, they are its downloads.
+
+Resonus has to be open on the phone, in the background too.
+
+### Your whole library
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="180" alt="Home: the albums played recently">
+  <img src="docs/screenshots/artists.png" width="180" alt="All the artists">
+  <img src="docs/screenshots/albums.png" width="180" alt="All the albums">
+  <img src="docs/screenshots/album.png" width="180" alt="An album: play, shuffle and its songs">
+</p>
+
+- Home has the albums played recently, most played, just added and picked at random.
+- The library has playlists, favorites, all the artists and all the albums.
+- Albums, playlists and favorites play in order, shuffled, or from the song you tap.
+
+### Search
+
+<p align="center">
+  <img src="docs/screenshots/search.png" width="180" alt="Search results: artists and songs">
+</p>
+
+- Find artists, albums and songs, by voice or with the watch's keyboard.
+
+### A player made for the wrist
+
+<p align="center">
+  <img src="docs/screenshots/player.png" width="180" alt="The player, over the blurred cover">
+  <img src="docs/screenshots/menu.png" width="180" alt="The player's menu: shuffle on, repeat off">
+</p>
+
+| Do this | To |
+| --- | --- |
+| Turn the crown | Change the volume |
+| Swipe down | See the cover alone: tap to play or pause, double tap for the next song, swipe up to go back |
+| Swipe up | Go to Home |
+| Hold play | Stop and clear the queue |
+
+- The ring around the edge is the song's progress, and the heart adds it to your favorites.
+- The "More" menu has the queue, shuffle, repeat, a sleep timer, a radio of similar songs, and the song's album and artist.
+- The system's own media controls work too.
+
+### Nothing to set up on the watch
+
+- The server and the login come from Resonus on the phone.
+- So do the accent color, the shape of the corners, the text size and the language, among the 15 that Resonus has.
+- If your server has an address for home and one for outside, and automatic switching is on in Resonus, the watch finds the one that answers.
+
+<sub>The screenshots are from a real watch. The artists, albums and covers in them are made up.</sub>
+
+## What you need
+
+- A watch with Wear OS 3 or later (Android 11), and Bluetooth headphones to listen from the watch.
+- Resonus on the phone, built with the patch in this repository and signed with the same key as the watch app. The one downloaded from GitHub cannot talk to the watch: [here is why](#the-important-constraint-same-signature).
+
+Then [build the watch app and install it](#building).
+
+# For developers
+
+## Playback and login
+
+- Playback is Media3 in a `MediaSessionService`, streaming at 128 kbps. It never uses the watch's speaker: it asks for Bluetooth headphones.
+- From the phone come the server's URL, the user and token+salt. The password comes only for the profiles that require it; for Jellyfin, it is the phone's session token.
 
 ## Plain http
 
