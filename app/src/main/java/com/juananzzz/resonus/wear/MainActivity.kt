@@ -31,13 +31,13 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val theme by app.settings.theme.collectAsStateWithLifecycle()
-            val onPhone by app.settings.onPhone.collectAsStateWithLifecycle()
             val server by app.settings.server.collectAsStateWithLifecycle()
             ResonusWearTheme(theme) {
                 ResonusWearNav(
                     server = server,
-                    player = if (onPhone) phone else player,
-                    onPhone = onPhone,
+                    watch = player,
+                    phone = phone,
+                    onPhone = app.settings.onPhone,
                     onSource = app.settings::setOnPhone,
                 )
             }
