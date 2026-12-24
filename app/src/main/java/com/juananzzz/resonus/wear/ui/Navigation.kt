@@ -21,7 +21,8 @@ import kotlinx.coroutines.flow.StateFlow
 private const val HOME = "home"
 private const val PLAYER = "player"
 
-private val NavBackStackEntry.id get() = arguments?.getString("id").orEmpty()
+/** The `{id}` of the route. Not called `id`: the entry has one of its own, which would win. */
+private val NavBackStackEntry.argId get() = arguments?.getString("id").orEmpty()
 
 @Composable
 fun ResonusWearNav(
@@ -87,7 +88,7 @@ fun ResonusWearNav(
                 )
             }
             composable("albums/{id}") { entry ->
-                AlbumsScreen(server, Shelf.of(entry.id), onAlbum = { go("album", it) })
+                AlbumsScreen(server, Shelf.of(entry.argId), onAlbum = { go("album", it) })
             }
             composable("playlists") {
                 PlaylistsScreen(server, onPlaylist = { go("playlist", it) })
@@ -96,13 +97,13 @@ fun ResonusWearNav(
                 ArtistsScreen(server, onArtist = { go("artist", it) })
             }
             composable("artist/{id}") { entry ->
-                ArtistScreen(server, entry.id, onAlbum = { go("album", it) })
+                ArtistScreen(server, entry.argId, onAlbum = { go("album", it) })
             }
             composable("album/{id}") { entry ->
-                AlbumScreen(server, entry.id, player, ::play)
+                AlbumScreen(server, entry.argId, player, ::play)
             }
             composable("playlist/{id}") { entry ->
-                PlaylistScreen(server, entry.id, player, ::play)
+                PlaylistScreen(server, entry.argId, player, ::play)
             }
             composable("starred") {
                 StarredScreen(server, player, ::play)
