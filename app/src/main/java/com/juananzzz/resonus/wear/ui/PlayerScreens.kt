@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
+import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import coil3.compose.AsyncImage
 import com.juananzzz.resonus.wear.playback.NowPlaying
@@ -110,103 +111,96 @@ fun PlayerScreen(
         turned = null
     }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(ResonusColors.Background)
-            .onRotaryScrollEvent { event ->
-                val from = turned ?: now.volume?.also { sent = it } ?: return@onRotaryScrollEvent false
-                val to = (from + event.verticalScrollPixels / travel).coerceIn(0f, 1f)
-                turned = to
-                turns++
-                // The ends count even when they are less than a step away.
-                if (abs(to - sent) >= VOLUME_STEP || (to != sent && (to == 0f || to == 1f))) {
-                    sent = to
-                    player.setVolume(to)
+    // No clock here: it would sit over the line that says who plays.
+    ScreenScaffold(timeText = {}) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(ResonusColors.Background)
+                .onRotaryScrollEvent { event ->
+                    val from = turned ?: now.volume?.also { sent = it } ?: return@onRotaryScrollEvent false
+                    val to = (from + event.verticalScrollPixels / travel).coerceIn(0f, 1f)
+                    turned = to
+                    turns++
+                    // The ends count even when they are less than a step away.
+                    if (abs(to - sent) >= VOLUME_STEP || (to != sent && (to == 0f || to == 1f))) {
+                        sent = to
+                        player.setVolume(to)
+                    }
+                    true
                 }
-                true
+                // Wear's own, not a request made once: the crown must come back
+                // every time this screen does, from the cover or from a menu.
+                .requestFocusOnHierarchyActive()
+                .focusable()
+                .verticalSwipes(onUp = onHome, onDown = { if (now.hasItem) onCover() }),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The cover, blurred, under cover-wash. Blur needs Android 12;
+            // below it the cover would be sharp, so there it stays plain black.
+            if (now.artworkUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                AsyncImage(
+                    model = now.artworkUri,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().blur(24.dp),
+                )
+                Box(Modifier.fillMaxSize().background(ResonusColors.CoverWash))
             }
-            // Wear's own, not a request made once: the crown must come back
-            // every time this screen does, from the cover or from a menu.
-            .requestFocusOnHierarchyActive()
-            .focusable()
-            .verticalSwipes(onUp = onHome, onDown = { if (now.hasItem) onCover() }),
-        contentAlignment = Alignment.Center,
-    ) {
-        // The cover, blurred, under cover-wash. Blur needs Android 12;
-        // below it the cover would be sharp, so there it stays plain black.
-        if (now.artworkUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            AsyncImage(
-                model = now.artworkUri,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().blur(24.dp),
-            )
-            Box(Modifier.fillMaxSize().background(ResonusColors.CoverWash))
-        }
-        ProgressRing(now.progress)
-        // Below the clock, which the system draws over the first 24 dp. No side
-        // padding: the controls need 160 dp of a 192 dp screen, and the text
-        // keeps its own narrower limits.
-        Column(Modifier.padding(top = Spacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                now.title.ifEmpty { now.notice ?: "Niente in riproduzione" },
-                style = theme.type.trackTitle,
-                color = ResonusColors.Text,
-                textAlign = TextAlign.Center,
-                maxLines = if (now.hasItem) 1 else 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 130.dp),
-            )
-            // Who plays, as a glyph, and the artist; the volume in their place
-            // while the crown turns.
-            val level = turned
-            val source = if (onPhone) "Telefono" else "Orologio"
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                modifier = Modifier.widthIn(max = 150.dp),
-            ) {
-                PhosphorIcon(
-                    if (level != null) Glyph.Speaker else if (onPhone) Glyph.Phone else Glyph.Cloud,
-                    14.dp,
-                    ResonusColors.Text,
-                    label = if (level != null) "Volume" else source,
+            ProgressRing(now.progress)
+            // No side padding here: the controls need 160 dp of a 192 dp screen. The
+            // text above, higher up the circle, keeps its own narrower limits.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val level = turned
+                if (level != null) {
+                    Overline("${(level * 100).roundToInt()}%", Glyph.Speaker, on = true)
+                } else {
+                    Overline(if (onPhone) "Telefono" else "Orologio", if (onPhone) Glyph.Phone else Glyph.Cloud)
+                }
+                Text(
+                    now.title.ifEmpty { now.notice ?: "Niente in riproduzione" },
+                    style = theme.type.trackTitle,
+                    color = ResonusColors.Text,
+                    textAlign = TextAlign.Center,
+                    maxLines = if (now.hasItem) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = Spacing.xs).widthIn(max = 140.dp),
                 )
                 Text(
-                    if (level != null) "${(level * 100).roundToInt()}%" else now.artist.ifEmpty { source },
+                    now.artist,
                     style = theme.type.artist,
                     color = ResonusColors.Text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 150.dp),
                 )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                modifier = Modifier.padding(top = Spacing.xs),
-            ) {
-                IconTarget(Glyph.SkipBack, Sizes.iconSkip, "Precedente", player::previous, enabled = now.hasItem)
-                PlayButton(
-                    playing = now.isPlaying,
-                    buffering = now.isBuffering,
-                    onClick = player::toggle,
-                    onLongClick = player::stopAndClear,
-                )
-                IconTarget(Glyph.SkipForward, Sizes.iconSkip, "Successivo", player::next, enabled = now.hasItem)
-            }
-            // Two and no more: this low the circle is about 100 dp wide.
-            Row {
-                val favorite = now.favorite == true
-                IconTarget(
-                    if (favorite) Glyph.HeartFill else Glyph.Heart,
-                    Sizes.iconControl,
-                    if (favorite) "Togli dai preferiti" else "Aggiungi ai preferiti",
-                    player::toggleFavorite,
-                    tint = if (favorite) theme.accent else ResonusColors.Text,
-                    enabled = now.favorite != null,
-                )
-                IconTarget(Glyph.More, Sizes.iconControl, "Altro", onMenu, enabled = now.hasItem)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    modifier = Modifier.padding(top = Spacing.xs),
+                ) {
+                    IconTarget(Glyph.SkipBack, Sizes.iconSkip, "Precedente", player::previous, enabled = now.hasItem)
+                    PlayButton(
+                        playing = now.isPlaying,
+                        buffering = now.isBuffering,
+                        onClick = player::toggle,
+                        onLongClick = player::stopAndClear,
+                    )
+                    IconTarget(Glyph.SkipForward, Sizes.iconSkip, "Successivo", player::next, enabled = now.hasItem)
+                }
+                // Two and no more: this low the circle is about 100 dp wide.
+                Row {
+                    val favorite = now.favorite == true
+                    IconTarget(
+                        if (favorite) Glyph.HeartFill else Glyph.Heart,
+                        Sizes.iconControl,
+                        if (favorite) "Togli dai preferiti" else "Aggiungi ai preferiti",
+                        player::toggleFavorite,
+                        tint = if (favorite) theme.accent else ResonusColors.Text,
+                        enabled = now.favorite != null,
+                    )
+                    IconTarget(Glyph.More, Sizes.iconControl, "Altro", onMenu, enabled = now.hasItem)
+                }
             }
         }
     }
