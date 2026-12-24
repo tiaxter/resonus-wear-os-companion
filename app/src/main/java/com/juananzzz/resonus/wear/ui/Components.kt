@@ -26,8 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -174,7 +178,10 @@ fun LibraryRow(
     }
 }
 
-/** ActionRow: something to do or a place to go, with what it is set to underneath. */
+/**
+ * ActionRow: something to do or a place to go, with what it is set to underneath.
+ * With [minutes] the icon is a clock set to them, in place of [glyph].
+ */
 @Composable
 fun ActionRow(
     glyph: Glyph,
@@ -182,6 +189,7 @@ fun ActionRow(
     onClick: () -> Unit,
     subtitle: String? = null,
     on: Boolean = false,
+    minutes: Int? = null,
 ) {
     val theme = Resonus.theme
     val ink = if (on) theme.accent else ResonusColors.Text
@@ -198,7 +206,7 @@ fun ActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        PhosphorIcon(glyph, Sizes.iconControl, ink)
+        if (minutes != null) MinuteClock(minutes, ink) else PhosphorIcon(glyph, Sizes.iconControl, ink)
         Column(Modifier.weight(1f)) {
             ScrollingText(title, theme.type.rowTitle, ink, moving = middle)
             if (subtitle != null) {
@@ -272,5 +280,28 @@ private fun BufferingSpinner() {
             size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
             style = Stroke(stroke, cap = StrokeCap.Round),
         )
+    }
+}
+
+/**
+ * A clock whose minute hand points at [minutes], with the rim lit from twelve up
+ * to the hand: an hour is the whole rim, not an empty one. Drawn on the grid of
+ * Phosphor's own clock, so it sits next to the other icons. Decorative.
+ */
+@Composable
+private fun MinuteClock(minutes: Int, color: Color) {
+    Canvas(Modifier.size(Sizes.iconControl)) {
+        val line = size.minDimension / 16
+        val radius = size.minDimension * 3 / 8
+        val hand = size.minDimension * 0.23f
+        val sweep = minutes.coerceIn(0, 60) * 6f
+        val rim = Stroke(line, cap = StrokeCap.Round)
+        val topLeft = Offset(center.x - radius, center.y - radius)
+        val rimSize = Size(radius * 2, radius * 2)
+        drawArc(color.copy(alpha = 0.35f), 0f, 360f, false, topLeft, rimSize, style = rim)
+        drawArc(color, -90f, sweep, false, topLeft, rimSize, style = rim)
+        val twelve = Offset(center.x, center.y - hand)
+        drawLine(color, center, twelve, line, StrokeCap.Round)
+        rotate(sweep) { drawLine(color, center, twelve, line, StrokeCap.Round) }
     }
 }
