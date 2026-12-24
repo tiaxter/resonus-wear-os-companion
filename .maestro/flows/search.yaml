@@ -1,0 +1,22 @@
+appId: com.juananzzz.resonus.e2e
+name: "Cerca apre la tastiera del sistema e si può annullare"
+---
+# The input is the system's and differs from watch to watch, so nothing is
+# typed: this is the way in and out of it. The results are not covered.
+- runFlow: ../subflows/open.yaml
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Cerca"
+    centerElement: true
+- tapOn: "Cerca"
+- waitForAnimationToEnd:
+    timeout: 5000
+- repeat:
+    while:
+      notVisible: "Cosa cerchi\\?"
+    times: 3
+    commands:
+      - back
+- assertVisible: "Cosa cerchi\\?"
+- back
+- assertVisible: "Libreria"

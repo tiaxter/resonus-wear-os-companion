@@ -1,0 +1,35 @@
+appId: com.juananzzz.resonus.e2e
+name: "Un server vuoto lo dice, schermata per schermata"
+---
+- launchApp:
+    clearState: true
+    arguments:
+      scenario: empty
+- extendedWaitUntil:
+    visible: "Cerca"
+    timeout: 30000
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Libreria"
+    centerElement: true
+- assertNotVisible: "Ascoltati di recente"
+- tapOn: "Libreria"
+- tapOn: "Playlist"
+- assertVisible: "Nessuna playlist"
+- back
+- tapOn: "Preferiti"
+- assertVisible: "Nessun brano"
+- back
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Artisti"
+    centerElement: true
+- tapOn: "Artisti"
+- assertVisible: "Nessun artista"
+- back
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Album"
+    centerElement: true
+- tapOn: "Album"
+- assertVisible: "Nessun album"

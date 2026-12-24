@@ -1,0 +1,56 @@
+appId: com.juananzzz.resonus.e2e
+name: "Altro: casuale, ripeti e timer"
+---
+- runFlow: ../subflows/play-aurora.yaml
+- runFlow: ../subflows/open-menu.yaml
+- assertNotVisible: "Attivo"
+
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Casuale"
+    centerElement: true
+- tapOn: "Casuale"
+- assertVisible: "Attivo"
+- tapOn: "Casuale"
+- assertNotVisible: "Attivo"
+
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Ripeti"
+    centerElement: true
+- tapOn: "Ripeti"
+- assertVisible: "Questo brano"
+- tapOn: "Ripeti"
+- assertVisible: "Tutta la coda"
+- tapOn: "Ripeti"
+- assertNotVisible: "Tutta la coda"
+
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Timer"
+    centerElement: true
+- tapOn: "Timer"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "15 minuti"
+    centerElement: true
+- tapOn: "15 minuti"
+- assertVisible: "Tra 1[45] min"
+- tapOn: "Timer"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "A fine brano"
+    centerElement: true
+- tapOn: "A fine brano"
+# Back in the menu, where it is what the timer is set to.
+- assertVisible: "Ripeti"
+- assertVisible: "A fine brano"
+- tapOn: "Timer"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Disattiva"
+    direction: UP
+    centerElement: true
+- tapOn: "Disattiva"
+- assertVisible: "Ripeti"
+- assertNotVisible: "A fine brano"

@@ -1,0 +1,31 @@
+appId: com.juananzzz.resonus.e2e
+name: "Gli errori del server si leggono, in Home e nelle liste"
+---
+- launchApp:
+    clearState: true
+    arguments:
+      scenario: denied
+- extendedWaitUntil:
+    visible: "Cerca"
+    timeout: 30000
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Accesso negato"
+- launchApp:
+    clearState: true
+    arguments:
+      scenario: down
+- extendedWaitUntil:
+    visible: "Cerca"
+    timeout: 30000
+- scrollUntilVisible:
+    timeout: 60000
+    element: "HTTP 503"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Libreria"
+    direction: UP
+    centerElement: true
+- tapOn: "Libreria"
+- tapOn: "Playlist"
+- assertVisible: "HTTP 503"

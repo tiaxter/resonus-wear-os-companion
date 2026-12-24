@@ -1,0 +1,9 @@
+appId: com.juananzzz.resonus.e2e
+name: "Senza server chiede di aprire il telefono"
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Apri Resonus sul telefono e accedi al tuo server.*"
+    timeout: 30000
+- assertNotVisible: "Cerca"

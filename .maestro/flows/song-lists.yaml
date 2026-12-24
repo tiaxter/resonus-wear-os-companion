@@ -1,0 +1,27 @@
+appId: com.juananzzz.resonus.e2e
+name: "Si parte da un brano scelto o in ordine casuale"
+---
+- runFlow: ../subflows/open.yaml
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Aurora"
+    centerElement: true
+- tapOn: "Aurora"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Sale"
+    centerElement: true
+- tapOn: "Sale"
+- assertVisible: "Successivo"
+- assertVisible: "Sale"
+- tapOn: "Successivo"
+- assertVisible: "Ritorno"
+- back
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Riproduci in ordine casuale"
+    direction: UP
+    centerElement: true
+- tapOn: "Riproduci in ordine casuale"
+- assertVisible: "Successivo"
+- assertVisible: "Alba|Vento|Sale|Ritorno"

@@ -1,0 +1,79 @@
+appId: com.juananzzz.resonus.e2e
+name: "La libreria si sfoglia per playlist, preferiti, artisti e album"
+---
+- runFlow: ../subflows/open.yaml
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Libreria"
+    centerElement: true
+- tapOn: "Libreria"
+
+- tapOn: "Playlist"
+- assertVisible: "3 brani"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Da riempire"
+    centerElement: true
+- assertNotVisible: "__resonus_jam_.*"
+- tapOn: "Da riempire"
+- assertVisible: "Nessun brano"
+- back
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Corsa"
+    direction: UP
+    centerElement: true
+- tapOn: "Corsa"
+- assertVisible: "Riproduci in ordine casuale"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Tram"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Ombra"
+- back
+- back
+
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Preferiti"
+    centerElement: true
+- tapOn: "Preferiti"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Neon"
+- back
+
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Artisti"
+    centerElement: true
+- tapOn: "Artisti"
+- assertVisible: "Nina Costa"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "I Fari"
+    centerElement: true
+- tapOn: "I Fari"
+- assertVisible: "Città di vetro"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Deserto blu"
+    centerElement: true
+- tapOn: "Deserto blu"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Duna"
+- back
+- back
+- back
+
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Album"
+    centerElement: true
+- tapOn: "Album"
+- assertVisible: "Aurora"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Eclissi"

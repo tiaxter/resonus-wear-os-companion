@@ -1,0 +1,10 @@
+appId: com.juananzzz.resonus.e2e
+---
+# As just installed, with the made-up library: see FakeSubsonic.kt.
+- launchApp:
+    clearState: true
+    arguments:
+      scenario: full
+- extendedWaitUntil:
+    visible: "Cerca"
+    timeout: 30000
