@@ -10,6 +10,40 @@ name: "Schermate per il README"
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: home
+
+# The library: all the artists, then all the albums.
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Libreria"
+    direction: UP
+    centerElement: true
+- tapOn: "Libreria"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Artisti"
+    centerElement: true
+- tapOn: "Artisti"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Nina Costa"
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: artists
+- back
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Album"
+    centerElement: true
+- tapOn: "Album"
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Aurora"
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: albums
+
 - tapOn: "Aurora"
 - assertVisible: "Riproduci in ordine casuale"
 - waitForAnimationToEnd:

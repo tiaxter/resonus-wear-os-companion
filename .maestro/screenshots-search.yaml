@@ -1,0 +1,25 @@
+appId: com.juananzzz.resonus.e2e
+name: "Schermata della ricerca per il README"
+---
+# Apart from the others: the input is the system's and differs from watch to
+# watch. If this fails there, type "co" by hand and take the picture with adb.
+- runFlow: subflows/open.yaml
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Cerca"
+    centerElement: true
+- tapOn: "Cerca"
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: "co"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Tocca per cambiare"
+    timeout: 15000
+- scrollUntilVisible:
+    timeout: 60000
+    element: "Nina Costa"
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: search

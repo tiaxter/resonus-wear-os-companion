@@ -83,9 +83,9 @@ class FakeSubsonic {
     private val songs = albums.flatMap { it.song }
 
     private val artists = listOf(
-        Artist("ar-1", "Nina Costa", albumCount = 2, album = listOf(aurora, marea)),
-        Artist("ar-2", "I Fari", albumCount = 2, album = listOf(vetro, deserto)),
-        Artist("ar-3", "Luna Park", albumCount = 1, album = listOf(eclissi)),
+        Artist("ar-1", "Nina Costa", coverArt = "al-1", albumCount = 2, album = listOf(aurora, marea)),
+        Artist("ar-2", "I Fari", coverArt = "al-3", albumCount = 2, album = listOf(vetro, deserto)),
+        Artist("ar-3", "Luna Park", coverArt = "al-5", albumCount = 1, album = listOf(eclissi)),
     )
 
     private val playlists = listOf(
