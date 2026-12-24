@@ -118,6 +118,9 @@ class PlaybackService : MediaSessionService() {
                 if (before?.isSameAccount(now) == false) {
                     player.stop()
                     player.clearMediaItems()
+                    // Another profile starts from scratch, as in Resonus.
+                    player.shuffleModeEnabled = false
+                    player.repeatMode = Player.REPEAT_MODE_OFF
                     SleepTimer.clear()
                 }
                 before = now
