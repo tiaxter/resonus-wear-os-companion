@@ -30,12 +30,9 @@ class E2eProvider : ContentProvider() {
         (context!!.applicationContext as Application).registerActivityLifecycleCallbacks(
             object : Application.ActivityLifecycleCallbacks {
                 override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
-                    val app = activity.application as ResonusWearApp
-                    val settings = app.settings
+                    val settings = (activity.application as ResonusWearApp).settings
                     // For the README's screenshots, which are in English.
                     activity.intent?.getStringExtra("language")?.let { settings.setTheme(ThemeSettings(language = it)) }
-                    // Once: the activity is made again when the language changes.
-                    if (activity.intent?.hasExtra("phone") == true && app.phoneLink !is FakePhone) app.phoneLink = server.phone()
                     val name = activity.intent?.getStringExtra("scenario") ?: return
                     server.scenario = FakeSubsonic.Scenario.valueOf(name)
                     settings.setServer(

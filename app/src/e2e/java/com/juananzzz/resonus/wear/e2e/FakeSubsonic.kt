@@ -66,9 +66,6 @@ class FakeSubsonic {
 
     fun stop() = web.shutdown()
 
-    /** A phone playing other songs of this library than the flows do on the watch. */
-    fun phone() = FakePhone(listOf(vetro.song[1], eclissi.song[0], deserto.song[0], marea.song[0]), ::cover)
-
     private fun song(id: String, title: String, album: String, albumId: String, artist: String, artistId: String) =
         Song(id, title, artist, album, albumId, artistId, coverArt = albumId, duration = SECONDS)
 

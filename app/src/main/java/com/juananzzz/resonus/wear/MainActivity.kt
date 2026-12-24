@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
         val app = application as ResonusWearApp
         player = PlayerConnection(this, lifecycleScope) { app.direct.value }
         // On the app's scope, so the goodbye still goes out as the activity closes.
-        val phone = PhonePlayer(this, app.appScope, app.phoneLink)
+        val phone = PhonePlayer(this, app.appScope)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 app.settings.onPhone.collectLatest { if (it) phone.listen() }
