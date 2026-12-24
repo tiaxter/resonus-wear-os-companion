@@ -112,11 +112,21 @@ fun ProgressRing(progress: Float, modifier: Modifier = Modifier) {
 
 /** Overline: the uppercase label with tracking, Resonus' "PLAYING FROM". */
 @Composable
-fun Overline(text: String, glyph: Glyph?, on: Boolean = false) {
+fun Overline(text: String, glyph: Glyph?, modifier: Modifier = Modifier, on: Boolean = false) {
     val color = if (on) Resonus.theme.accent else ResonusColors.TextSecondary
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
         if (glyph != null) PhosphorIcon(glyph, 12.dp, color)
-        Text(text.uppercase(), style = Resonus.theme.type.overline, color = color, maxLines = 1)
+        Text(
+            text.uppercase(),
+            style = Resonus.theme.type.overline,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -177,38 +187,49 @@ fun LibraryRow(
     }
 }
 
-/** SourceToggle: who plays, the phone (remote) or the watch (standalone). */
+/**
+ * SourceToggle: who plays, the phone (remote) or the watch (standalone).
+ * The two halves share the width equally, so neither label pushes the other out.
+ */
 @Composable
 fun SourceToggle(watchActive: Boolean, phoneAvailable: Boolean, onSelect: (watch: Boolean) -> Unit) {
     Row(
         modifier = Modifier
-            .clip(CircleShape)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Resonus.theme.radius.xl))
             .background(ResonusColors.SurfaceRaised)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Segment("Telefono", Glyph.Phone, on = !watchActive, enabled = phoneAvailable) { onSelect(false) }
-        Segment("Orologio", Glyph.Cloud, on = watchActive, enabled = true) { onSelect(true) }
+        Segment("Telefono", Glyph.Phone, on = !watchActive, enabled = phoneAvailable, modifier = Modifier.weight(1f)) { onSelect(false) }
+        Segment("Orologio", Glyph.Cloud, on = watchActive, enabled = true, modifier = Modifier.weight(1f)) { onSelect(true) }
     }
 }
 
+/** Icon over label: side by side they don't fit half of a 192 dp screen. */
 @Composable
-private fun Segment(label: String, glyph: Glyph, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun Segment(
+    label: String,
+    glyph: Glyph,
+    on: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val theme = Resonus.theme
     val ink = if (on) ResonusColors.OnAccent else ResonusColors.TextSecondary
-    Row(
-        modifier = Modifier
+    Column(
+        modifier = modifier
             .alpha(if (enabled) 1f else Opacity.OFF)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(theme.radius.lg))
             .background(if (on) theme.accent else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(enabled = enabled, role = Role.Tab, onClick = onClick)
-            .heightIn(min = 32.dp)
-            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 2.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         PhosphorIcon(glyph, 14.dp, ink)
-        Text(label, style = theme.type.chip, color = ink, maxLines = 1)
+        Text(label, style = theme.type.chip, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

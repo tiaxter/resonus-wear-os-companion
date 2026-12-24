@@ -89,10 +89,8 @@ fun LibraryScreen(client: SubsonicClient, onAlbum: (Album) -> Unit, onNowPlaying
             )
         }
         item {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                // Remote mode is the next step: the phone segment waits, dimmed, in its place.
-                SourceToggle(watchActive = true, phoneAvailable = false, onSelect = {})
-            }
+            // Remote mode is the next step: the phone segment waits, dimmed, in its place.
+            SourceToggle(watchActive = true, phoneAvailable = false, onSelect = {})
         }
         if (now.hasItem) {
             item {
@@ -140,7 +138,8 @@ fun AlbumScreen(client: SubsonicClient, albumId: String, player: PlayerConnectio
             is Loaded.Ok -> {
                 val a = state.value
                 item {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Top of the circle: keep a long artist name off the curved edge.
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
                         Overline(a.artist ?: "Album", null)
                         Text(
                             a.name,
@@ -193,11 +192,10 @@ fun PlayerScreen(player: PlayerConnection) {
             Box(Modifier.fillMaxSize().background(ResonusColors.CoverWash))
         }
         ProgressRing(now.progress)
-        Column(
-            Modifier.padding(horizontal = Spacing.xxl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Overline("Sull'orologio", Glyph.Cloud)
+        // No side padding here: the controls need 160 dp of a 192 dp screen. The
+        // text above, higher up the circle, keeps its own narrower limits.
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Overline("Sull'orologio", Glyph.Cloud, Modifier.padding(horizontal = Spacing.xxl))
             Text(
                 now.title.ifEmpty { "Niente in riproduzione" },
                 style = theme.type.trackTitle,
