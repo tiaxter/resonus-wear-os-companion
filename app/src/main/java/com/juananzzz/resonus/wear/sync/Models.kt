@@ -33,12 +33,34 @@ data class ServerAuth(
  */
 @Serializable
 data class PhoneCommand(
-    /** hello | bye | toggle | next | previous | stop | playAlbum */
+    /**
+     * hello | bye | toggle | next | previous | stop | favorite | shuffle |
+     * repeat | radio | queue | jump | volume | sleep | sleepAtSongEnd |
+     * playAlbum | playPlaylist | playStarred | playSong | ask
+     */
     val action: String,
     val albumId: String? = null,
-    /** The song of the album to start from. */
+    val playlistId: String? = null,
+    /** The song to start from, or to jump to in the queue, and its position. */
     val songId: String? = null,
+    val index: Int? = null,
+    /** Deal the list before playing it. */
+    val shuffled: Boolean? = null,
+    /** Volume, 0 to 1. */
+    val level: Float? = null,
+    /** Sleep timer: from now, 0 to call it off. */
+    val minutes: Int? = null,
+    /** `hello`: the key of the cover the watch already has. */
+    val cover: String? = null,
+    /** `ask`: a Subsonic endpoint for the phone to answer, under this number. */
+    val ask: Int? = null,
+    val endpoint: String? = null,
+    val params: Map<String, String>? = null,
 )
+
+/** One song of the queue, with its position in it. */
+@Serializable
+data class QueueItem(val index: Int, val id: String, val title: String = "", val artist: String = "")
 
 /** What the phone is playing, as JSON. */
 @Serializable
@@ -50,8 +72,28 @@ data class PhoneNow(
     val title: String = "",
     val artist: String = "",
     val artworkUrl: String? = null,
+    /** The cover the phone sends on its own, in place of [artworkUrl]. */
+    val coverKey: String? = null,
     val playing: Boolean = false,
     val buffering: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
+    /** The ids are missing for what is not in the library, such as a radio station. */
+    val songId: String? = null,
+    val albumId: String? = null,
+    val artistId: String? = null,
+    /** Null where a heart makes no sense. */
+    val favorite: Boolean? = null,
+    val shuffle: Boolean = false,
+    /** off | one | all */
+    val repeat: String = "off",
+    /** 0 to 1. */
+    val volume: Float? = null,
+    /** Epoch ms. */
+    val sleepEndsAt: Long? = null,
+    val sleepAtSongEnd: Boolean = false,
+    /** From the current song on. Only in the answer to `queue`. */
+    val queue: List<QueueItem>? = null,
+    /** The command that could not be done. Only right after it. */
+    val failed: String? = null,
 )

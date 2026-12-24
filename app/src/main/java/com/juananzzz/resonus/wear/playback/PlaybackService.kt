@@ -3,10 +3,18 @@ package com.juananzzz.resonus.wear.playback
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /**
  * Standalone playback: the watch streams from the server itself. The session
@@ -15,6 +23,7 @@ import androidx.media3.session.MediaSessionService
  */
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -32,8 +41,35 @@ class PlaybackService : MediaSessionService() {
             // suitable connected, the player asks for Bluetooth headphones
             // through the system output switcher instead of starting.
             .setSuppressPlaybackOnUnsuitableOutput(true)
+            // Screen off, the watch dozes: without this the next song may not
+            // load and the sleep timer may come late.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        keepSleepTimer(player)
         session = MediaSession.Builder(this, player).build()
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun keepSleepTimer(player: ExoPlayer) {
+        player.addListener(object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) SleepTimer.clear()
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) SleepTimer.clear()
+            }
+        })
+        scope.launch {
+            SleepTimer.state.collectLatest { sleep ->
+                player.pauseAtEndOfMediaItems = sleep.atSongEnd
+                if (sleep.endsAt != null) {
+                    delay(sleep.endsAt - System.currentTimeMillis())
+                    player.pause()
+                    SleepTimer.clear()
+                }
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -44,6 +80,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        scope.cancel()
+        SleepTimer.clear()
         session?.run {
             player.release()
             release()
