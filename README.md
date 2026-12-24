@@ -4,6 +4,13 @@ Wear OS companion for [Resonus](https://github.com/juananzzz/resonus), in the st
 
 **Status:** skeleton (0.1.0). Two modes, picked with the switch at the top of the library: **Orologio** (standalone), where the watch plays from the server on its own (Navidrome, OpenSubsonic, Ampache or Jellyfin), and **Telefono** (remote control), where it controls Resonus on the phone.
 
+<p align="center">
+  <img src="docs/screenshots/home.png" width="190" alt="Home: the albums listened to recently">
+  <img src="docs/screenshots/album.png" width="190" alt="An album: play, shuffle and its songs">
+  <img src="docs/screenshots/player.png" width="190" alt="The player, over the blurred cover">
+  <img src="docs/screenshots/menu.png" width="190" alt="The player's menu: shuffle on, repeat off">
+</p>
+
 ## What it already does
 
 - Receives the **theme** (accent, including the Material You one; round/pointier corners; text size) and the **server** (URL, user, token+salt; not the password, except for profiles that require it; for Jellyfin, the phone's session token) from the phone. Nothing to type on your wrist.
