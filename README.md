@@ -7,9 +7,11 @@ Wear OS companion for [Resonus](https://github.com/juananzzz/resonus), in the st
 ## What it already does
 
 - Receives the **theme** (accent, including the Material You one; round/pointier corners; text size) and the **server** (URL, user, token+salt; not the password, except for profiles that require it) from the phone. Nothing to type on your wrist.
-- Library: most recent albums → album → tracks, with the crown to scroll.
-- Player: blurred cover art, progress ring around the edge, previous/play/next. Long press on play = stop and clear (as in Resonus).
-- Remote control of the phone: what is playing, play/pause, previous/next, stop, and starting an album. Resonus has to be open on the phone, background included.
+- Home: what is playing, search (voice or keyboard), the library, and albums listened to recently, most played, newly added and random.
+- Library: playlists, favourite songs, artists and all the albums, with the crown to scroll. Albums, playlists and favourites play in order or shuffled.
+- Player: blurred cover art, progress ring around the edge, previous/play/next, favourite. Long press on play = stop and clear (as in Resonus). The crown turns the volume, a swipe down shows the cover alone (tap = play/pause, double tap = next, swipe up = back) and a swipe up goes to Home.
+- "Altro" in the player: queue, shuffle, repeat, sleep timer, a mix of similar songs, and the song's album and artist.
+- All of it works on the phone too, as a remote control. Resonus has to be open there, background included.
 - Playback with Media3 in a `MediaSessionService`: system controls, 128 kbps streaming, and no speaker on Wear (it asks for Bluetooth headphones).
 
 ## How it syncs
@@ -57,18 +59,17 @@ app/src/main/java/com/juananzzz/resonus/wear/
   MainActivity.kt
   sync/                    SyncProtocol, PhoneSync(+Service), SettingsStore, models
   theme/                   Tokens (from the design system), Theme, Phosphor icons
-  data/Subsonic.kt         getAlbumList2, getAlbum, stream, getCoverArt
-  playback/                PlaybackSource: PlayerConnection (Media3, PlaybackService) or PhonePlayer
-  ui/                      Navigation, Screens, Components
+  data/Subsonic.kt         the Subsonic calls: lists, search, favourites, stream, covers
+  playback/                PlaybackSource: PlayerConnection (Media3, PlaybackService) or PhonePlayer; SleepTimer
+  ui/                      Navigation, LibraryScreens, PlayerScreens, Screens (shared), Components
 ```
 
 ## Next steps
 
 1. Starting Resonus on the phone from the watch when it is closed.
-2. Favourites (heart) and volume in the player's secondary row.
-3. Downloads for offline listening.
-4. Tile and complication with the monochrome icon.
-5. Multiple server URLs: automatic switching between LAN and Tailscale, as Resonus does.
-6. Strings in `strings.xml` and translations (they are currently in Italian in the code).
+2. Downloads for offline listening.
+3. Tile and complication with the monochrome icon.
+4. Multiple server URLs: automatic switching between LAN and Tailscale, as Resonus does.
+5. Strings in `strings.xml` and translations (they are currently in Italian in the code).
 
 Icons: Phosphor (MIT), same subset as Resonus. Project license: GPL-3.0, like Resonus.

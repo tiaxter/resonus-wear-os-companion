@@ -36,6 +36,12 @@ enum class Glyph(val codepoint: Int, val fill: Boolean) {
     Cloud(0xE1AA, false),
     CloudDown(0xE1AC, false),
     Vinyl(0xECAC, true),
+    More(0xE1FE, false),
+    Search(0xE30C, false),
+    Books(0xE758, false),
+    Person(0xE4C2, false),
+    Sparkle(0xE6A2, false),
+    Moon(0xE330, false),
 }
 
 /** One Phosphor glyph, drawn at [size] in [color]. Decorative unless [label] is set. */

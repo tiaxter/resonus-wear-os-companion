@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as ResonusWearApp
-        player = PlayerConnection(this, lifecycleScope)
+        player = PlayerConnection(this, lifecycleScope) { app.client.value }
         // On the app's scope, so the goodbye still goes out as the activity closes.
         val phone = PhonePlayer(this, app.appScope)
         lifecycleScope.launch {
@@ -31,10 +31,10 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val theme by app.settings.theme.collectAsStateWithLifecycle()
-            val server by app.settings.server.collectAsStateWithLifecycle()
+            val client by app.client.collectAsStateWithLifecycle()
             ResonusWearTheme(theme) {
                 ResonusWearNav(
-                    server = server,
+                    client = client,
                     watch = player,
                     phone = phone,
                     onPhone = app.settings.onPhone,

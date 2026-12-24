@@ -5,17 +5,21 @@ import android.net.Uri
 import android.os.SystemClock
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Wearable
-import com.juananzzz.resonus.wear.data.Album
+import com.juananzzz.resonus.wear.data.SongList
 import com.juananzzz.resonus.wear.data.SubsonicClient
 import com.juananzzz.resonus.wear.sync.PhoneCommand
 import com.juananzzz.resonus.wear.sync.PhoneNow
+import com.juananzzz.resonus.wear.sync.QueueItem
 import com.juananzzz.resonus.wear.sync.SyncProtocol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -33,6 +37,12 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
     private val _state = MutableStateFlow(NowPlaying(notice = CONNECTING))
     override val state: StateFlow<NowPlaying> = _state.asStateFlow()
 
+    private val _queue = MutableStateFlow<List<QueueItem>?>(null)
+    override val queue: StateFlow<List<QueueItem>?> = _queue.asStateFlow()
+
+    private val _problems = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    override val problems: SharedFlow<String> = _problems.asSharedFlow()
+
     /** The phone's last word, and when it came: the position walks on from there. */
     private var heard: PhoneNow? = null
     private var heardAt = 0L
@@ -43,6 +53,12 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
             ?: return@OnMessageReceivedListener
         heard = now
         heardAt = SystemClock.elapsedRealtime()
+        now.queue?.let { _queue.value = it }
+        when {
+            now.failed == null -> {}
+            now.failed == "radio" -> _problems.tryEmit(PlaybackSource.NO_RADIO)
+            now.failed.startsWith("play") -> _problems.tryEmit(PlaybackSource.CANNOT_PLAY)
+        }
         publish()
     }
 
@@ -50,6 +66,7 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
     suspend fun listen() {
         _state.value = NowPlaying(notice = CONNECTING)
         heard = null
+        _queue.value = null
         messages.addListener(listener)
         try {
             coroutineScope {
@@ -74,13 +91,33 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
         }
     }
 
-    override fun playAlbum(client: SubsonicClient, album: Album, startIndex: Int) =
-        press(PhoneCommand("playAlbum", albumId = album.id, songId = album.song.getOrNull(startIndex)?.id))
+    override fun play(client: SubsonicClient, list: SongList, startIndex: Int, shuffled: Boolean) {
+        val song = list.songs.getOrNull(startIndex)
+        val start = PhoneCommand("", songId = song?.id, index = startIndex, shuffled = shuffled)
+        press(
+            when (list.kind) {
+                SongList.Kind.Album -> start.copy(action = "playAlbum", albumId = list.id)
+                SongList.Kind.Playlist -> start.copy(action = "playPlaylist", playlistId = list.id)
+                SongList.Kind.Starred -> start.copy(action = "playStarred")
+                // The phone finds the song in its album.
+                SongList.Kind.Single -> start.copy(action = "playSong", albumId = song?.albumId)
+            },
+        )
+    }
 
     override fun toggle() = press(PhoneCommand("toggle"))
     override fun next() = press(PhoneCommand("next"))
     override fun previous() = press(PhoneCommand("previous"))
     override fun stopAndClear() = press(PhoneCommand("stop"))
+    override fun toggleFavorite() = press(PhoneCommand("favorite"))
+    override fun toggleShuffle() = press(PhoneCommand("shuffle"))
+    override fun cycleRepeat() = press(PhoneCommand("repeat"))
+    override fun startRadio() = press(PhoneCommand("radio"))
+    override fun setVolume(level: Float) = press(PhoneCommand("volume", level = level))
+    override fun sleepIn(minutes: Int) = press(PhoneCommand("sleep", minutes = minutes))
+    override fun sleepAtSongEnd() = press(PhoneCommand("sleepAtSongEnd"))
+    override fun refreshQueue() = press(PhoneCommand("queue"))
+    override fun jumpTo(item: QueueItem) = press(PhoneCommand("jump", index = item.index, songId = item.id))
 
     private fun press(command: PhoneCommand) {
         scope.launch { if (!deliver(command)) lost() }
@@ -119,6 +156,19 @@ class PhonePlayer(context: Context, private val scope: CoroutineScope) : Playbac
             hasItem = true,
             positionMs = now.positionMs + walked,
             durationMs = now.durationMs,
+            songId = now.songId,
+            albumId = now.albumId,
+            artistId = now.artistId,
+            favorite = now.favorite,
+            shuffle = now.shuffle,
+            repeat = when (now.repeat) {
+                "one" -> Repeat.One
+                "all" -> Repeat.All
+                else -> Repeat.Off
+            },
+            volume = now.volume,
+            sleepEndsAt = now.sleepEndsAt,
+            sleepAtSongEnd = now.sleepAtSongEnd,
         )
     }
 

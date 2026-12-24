@@ -187,6 +187,44 @@ fun LibraryRow(
     }
 }
 
+/** ActionRow: something to do or a place to go, with what it is set to underneath. */
+@Composable
+fun ActionRow(
+    glyph: Glyph,
+    title: String,
+    onClick: () -> Unit,
+    subtitle: String? = null,
+    on: Boolean = false,
+) {
+    val theme = Resonus.theme
+    val ink = if (on) theme.accent else ResonusColors.Text
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(theme.radius.xl))
+            .background(ResonusColors.SurfaceRaised)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        PhosphorIcon(glyph, Sizes.iconControl, ink)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = theme.type.rowTitle, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = theme.type.rowSubtitle,
+                    color = ResonusColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 /**
  * SourceToggle: who plays, the phone (remote) or the watch (standalone).
  * The two halves share the width equally, so neither label pushes the other out.
