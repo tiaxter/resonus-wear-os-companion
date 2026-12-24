@@ -1,0 +1,7 @@
+.env
+build-release.sh
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties

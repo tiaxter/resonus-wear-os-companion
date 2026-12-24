@@ -112,13 +112,8 @@ fun ProgressRing(progress: Float, modifier: Modifier = Modifier) {
 
 /** Overline: the uppercase label with tracking, Resonus' "PLAYING FROM". */
 @Composable
-fun Overline(
-    text: String,
-    glyph: Glyph?,
-    modifier: Modifier = Modifier,
-    on: Boolean = false,
-    color: androidx.compose.ui.graphics.Color = if (on) Resonus.theme.accent else ResonusColors.TextSecondary,
-) {
+fun Overline(text: String, glyph: Glyph?, modifier: Modifier = Modifier, on: Boolean = false) {
+    val color = if (on) Resonus.theme.accent else ResonusColors.TextSecondary
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,

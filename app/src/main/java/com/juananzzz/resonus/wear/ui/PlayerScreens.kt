@@ -28,8 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.material3.Text
 import coil3.compose.AsyncImage
 import com.juananzzz.resonus.wear.playback.NowPlaying
@@ -110,8 +109,6 @@ fun PlayerScreen(
         delay(VOLUME_SHOWN_MS)
         turned = null
     }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
 
     Box(
         Modifier
@@ -129,7 +126,9 @@ fun PlayerScreen(
                 }
                 true
             }
-            .focusRequester(focus)
+            // Wear's own, not a request made once: the crown must come back
+            // every time this screen does, from the cover or from a menu.
+            .requestFocusOnHierarchyActive()
             .focusable()
             .verticalSwipes(onUp = onHome, onDown = { if (now.hasItem) onCover() }),
         contentAlignment = Alignment.Center,
@@ -146,16 +145,10 @@ fun PlayerScreen(
             Box(Modifier.fillMaxSize().background(ResonusColors.CoverWash))
         }
         ProgressRing(now.progress)
-        // No side padding here: the controls need 160 dp of a 192 dp screen. The
-        // text above, higher up the circle, keeps its own narrower limits.
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // White, both: over a bright cover the accent and the grey do not read.
-            val level = turned
-            if (level != null) {
-                Overline("${(level * 100).roundToInt()}%", Glyph.Speaker, color = ResonusColors.Text)
-            } else {
-                Overline(if (onPhone) "Telefono" else "Orologio", if (onPhone) Glyph.Phone else Glyph.Cloud, color = ResonusColors.Text)
-            }
+        // Below the clock, which the system draws over the first 24 dp. No side
+        // padding: the controls need 160 dp of a 192 dp screen, and the text
+        // keeps its own narrower limits.
+        Column(Modifier.padding(top = Spacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 now.title.ifEmpty { now.notice ?: "Niente in riproduzione" },
                 style = theme.type.trackTitle,
@@ -163,16 +156,31 @@ fun PlayerScreen(
                 textAlign = TextAlign.Center,
                 maxLines = if (now.hasItem) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = Spacing.xs).widthIn(max = 140.dp),
+                modifier = Modifier.widthIn(max = 130.dp),
             )
-            Text(
-                now.artist,
-                style = theme.type.artist,
-                color = ResonusColors.Text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            // Who plays, as a glyph, and the artist; the volume in their place
+            // while the crown turns.
+            val level = turned
+            val source = if (onPhone) "Telefono" else "Orologio"
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 modifier = Modifier.widthIn(max = 150.dp),
-            )
+            ) {
+                PhosphorIcon(
+                    if (level != null) Glyph.Speaker else if (onPhone) Glyph.Phone else Glyph.Cloud,
+                    14.dp,
+                    ResonusColors.Text,
+                    label = if (level != null) "Volume" else source,
+                )
+                Text(
+                    if (level != null) "${(level * 100).roundToInt()}%" else now.artist.ifEmpty { source },
+                    style = theme.type.artist,
+                    color = ResonusColors.Text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
