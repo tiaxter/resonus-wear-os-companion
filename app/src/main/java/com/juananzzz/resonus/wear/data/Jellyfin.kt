@@ -1,6 +1,7 @@
 package com.juananzzz.resonus.wear.data
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import com.juananzzz.resonus.wear.R
 import com.juananzzz.resonus.wear.sync.ServerAuth
 import kotlinx.coroutines.Dispatchers
@@ -92,7 +93,7 @@ class JellyfinClient(private val auth: ServerAuth, private val http: OkHttpClien
     }
 
     override suspend fun album(id: String): Album = coroutineScope {
-        val album = async { item(id) }
+        val album = async { item(id, R.string.album_not_found) }
         val songs = items(
             "$user/Items",
             mapOf(
@@ -109,7 +110,7 @@ class JellyfinClient(private val auth: ServerAuth, private val http: OkHttpClien
             .map(::toArtist)
 
     override suspend fun artist(id: String): Artist = coroutineScope {
-        val artist = async { item(id) }
+        val artist = async { item(id, R.string.artist_not_found) }
         val albums = find(
             "MusicAlbum",
             mapOf("AlbumArtistIds" to id, "SortBy" to "ProductionYear,SortName", "SortOrder" to "Descending"),
@@ -121,7 +122,7 @@ class JellyfinClient(private val auth: ServerAuth, private val http: OkHttpClien
         find("Playlist", mapOf("SortBy" to "SortName")).map(::toPlaylist)
 
     override suspend fun playlist(id: String): Playlist = coroutineScope {
-        val playlist = async { item(id) }
+        val playlist = async { item(id, R.string.playlist_not_found) }
         val songs = items("/Playlists/$id/Items", mapOf("UserId" to auth.jfUserId))
         toPlaylist(playlist.await()).copy(entry = songs.map(::toSong))
     }
@@ -146,7 +147,7 @@ class JellyfinClient(private val auth: ServerAuth, private val http: OkHttpClien
         SearchResult(artists.await().map(::toArtist), albums.await().map(::toAlbum), songs.map(::toSong))
     }
 
-    override suspend fun song(id: String): Song = toSong(item(id))
+    override suspend fun song(id: String): Song = toSong(item(id, R.string.song_not_found))
 
     override suspend fun setStarred(songId: String, starred: Boolean) {
         ask("$user/FavoriteItems/$songId", method = if (starred) "POST" else "DELETE")
@@ -178,8 +179,12 @@ class JellyfinClient(private val auth: ServerAuth, private val http: OkHttpClien
         mapOf("fillWidth" to "$size", "fillHeight" to "$size", "quality" to "90", "ApiKey" to auth.jfToken),
     )
 
-    private suspend fun item(id: String): JfItem =
+    private suspend fun item(id: String, @StringRes missing: Int): JfItem = try {
         json.decodeFromString(JfItem.serializer(), ask("$user/Items/$id"))
+    } catch (e: ServerException) {
+        // 400 is for an id that is not even one of Jellyfin's.
+        throw if (e.told == "HTTP 404" || e.told == "HTTP 400") ServerException(missing) else e
+    }
 
     /** Everything of a [type] in the library, as [params] narrow and sort it. */
     private suspend fun find(type: String, params: Map<String, String?>): List<JfItem> =

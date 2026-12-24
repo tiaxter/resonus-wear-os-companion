@@ -16,6 +16,7 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.juananzzz.resonus.wear.data.MusicServer
 import com.juananzzz.resonus.wear.data.SongList
 import com.juananzzz.resonus.wear.playback.PlaybackSource
+import com.juananzzz.resonus.wear.sync.ServerAuth
 import kotlinx.coroutines.flow.StateFlow
 
 private const val HOME = "home"
@@ -27,6 +28,7 @@ private val NavBackStackEntry.argId get() = arguments?.getString("id").orEmpty()
 @Composable
 fun ResonusWearNav(
     client: MusicServer?,
+    account: StateFlow<ServerAuth?>,
     watch: PlaybackSource,
     phone: PlaybackSource,
     onPhone: StateFlow<Boolean>,
@@ -50,6 +52,14 @@ fun ResonusWearNav(
         }
 
         val nav = rememberSwipeDismissableNavController()
+        // Another account: the pages open are about things it does not have.
+        LaunchedEffect(nav) {
+            var before = account.value
+            account.collect { now ->
+                if (before?.isSameAccount(now) == false) nav.popBackStack(HOME, inclusive = false)
+                before = now
+            }
+        }
         fun go(route: String) = nav.navigate(route) { launchSingleTop = true }
         fun go(route: String, id: String) = go("$route/${Uri.encode(id)}")
         fun play(list: SongList, index: Int, shuffled: Boolean) {
