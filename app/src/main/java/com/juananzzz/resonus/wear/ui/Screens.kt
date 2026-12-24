@@ -29,7 +29,7 @@ import androidx.wear.compose.material3.Text
 import coil3.compose.AsyncImage
 import com.juananzzz.resonus.wear.data.Album
 import com.juananzzz.resonus.wear.data.SubsonicClient
-import com.juananzzz.resonus.wear.playback.PlayerConnection
+import com.juananzzz.resonus.wear.playback.PlaybackSource
 import com.juananzzz.resonus.wear.theme.Glyph
 import com.juananzzz.resonus.wear.theme.Resonus
 import com.juananzzz.resonus.wear.theme.ResonusColors
@@ -66,7 +66,14 @@ fun SetupScreen() {
 }
 
 @Composable
-fun LibraryScreen(client: SubsonicClient, onAlbum: (Album) -> Unit, onNowPlaying: () -> Unit, player: PlayerConnection) {
+fun LibraryScreen(
+    client: SubsonicClient,
+    onAlbum: (Album) -> Unit,
+    onNowPlaying: () -> Unit,
+    player: PlaybackSource,
+    onPhone: Boolean,
+    onSource: (phone: Boolean) -> Unit,
+) {
     val albums by produceState<Loaded<List<Album>>>(Loaded.Loading, client) {
         value = runCatching { Loaded.Ok(client.albumList("newest")) }
             .getOrElse { Loaded.Failed(it.message ?: "Server non raggiungibile") }
@@ -89,11 +96,9 @@ fun LibraryScreen(client: SubsonicClient, onAlbum: (Album) -> Unit, onNowPlaying
             )
         }
         item {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                // Remote mode is the next step: the phone segment waits, dimmed, in its place.
-                SourceToggle(watchActive = true, phoneAvailable = false, onSelect = {})
-            }
+            SourceToggle(onPhone = onPhone, onSelect = onSource)
         }
+        now.notice?.let { item { Message(it) } }
         if (now.hasItem) {
             item {
                 LibraryRow(
@@ -122,7 +127,7 @@ fun LibraryScreen(client: SubsonicClient, onAlbum: (Album) -> Unit, onNowPlaying
 }
 
 @Composable
-fun AlbumScreen(client: SubsonicClient, albumId: String, player: PlayerConnection, onPlay: () -> Unit) {
+fun AlbumScreen(client: SubsonicClient, albumId: String, player: PlaybackSource, onPlay: () -> Unit) {
     val album by produceState<Loaded<Album>>(Loaded.Loading, client, albumId) {
         value = runCatching { Loaded.Ok(client.album(albumId)) }
             .getOrElse { Loaded.Failed(it.message ?: "Server non raggiungibile") }
@@ -140,7 +145,8 @@ fun AlbumScreen(client: SubsonicClient, albumId: String, player: PlayerConnectio
             is Loaded.Ok -> {
                 val a = state.value
                 item {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Top of the circle: keep a long artist name off the curved edge.
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
                         Overline(a.artist ?: "Album", null)
                         Text(
                             a.name,
@@ -157,7 +163,7 @@ fun AlbumScreen(client: SubsonicClient, albumId: String, player: PlayerConnectio
                         PlayButton(
                             playing = false,
                             buffering = false,
-                            onClick = { player.playAlbum(client, a.song); onPlay() },
+                            onClick = { player.playAlbum(client, a); onPlay() },
                             onLongClick = {},
                         )
                     }
@@ -168,7 +174,7 @@ fun AlbumScreen(client: SubsonicClient, albumId: String, player: PlayerConnectio
                         title = song.title,
                         subtitle = song.artist,
                         coverUrl = null,
-                        onClick = { player.playAlbum(client, a.song, index); onPlay() },
+                        onClick = { player.playAlbum(client, a, index); onPlay() },
                     )
                 }
             }
@@ -177,11 +183,11 @@ fun AlbumScreen(client: SubsonicClient, albumId: String, player: PlayerConnectio
 }
 
 @Composable
-fun PlayerScreen(player: PlayerConnection) {
+fun PlayerScreen(player: PlaybackSource, onPhone: Boolean) {
     val now by player.state.collectAsStateWithLifecycle()
     val theme = Resonus.theme
     Box(Modifier.fillMaxSize().background(ResonusColors.Background), contentAlignment = Alignment.Center) {
-        // Standalone: the cover, blurred, under cover-wash. Blur needs Android 12;
+        // The cover, blurred, under cover-wash. Blur needs Android 12;
         // below it the cover would be sharp, so there it stays plain black.
         if (now.artworkUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             AsyncImage(
@@ -193,16 +199,20 @@ fun PlayerScreen(player: PlayerConnection) {
             Box(Modifier.fillMaxSize().background(ResonusColors.CoverWash))
         }
         ProgressRing(now.progress)
-        Column(
-            Modifier.padding(horizontal = Spacing.xxl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Overline("Sull'orologio", Glyph.Cloud)
+        // No side padding here: the controls need 160 dp of a 192 dp screen. The
+        // text above, higher up the circle, keeps its own narrower limits.
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Overline(
+                if (onPhone) "Sul telefono" else "Sull'orologio",
+                if (onPhone) Glyph.Phone else Glyph.Cloud,
+                Modifier.padding(horizontal = Spacing.xxl),
+            )
             Text(
-                now.title.ifEmpty { "Niente in riproduzione" },
+                now.title.ifEmpty { now.notice ?: "Niente in riproduzione" },
                 style = theme.type.trackTitle,
                 color = ResonusColors.Text,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = if (now.hasItem) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = Spacing.xs).widthIn(max = 140.dp),
             )
