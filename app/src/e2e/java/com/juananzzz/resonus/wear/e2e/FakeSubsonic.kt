@@ -1,5 +1,10 @@
 package com.juananzzz.resonus.wear.e2e
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import com.juananzzz.resonus.wear.data.Album
 import com.juananzzz.resonus.wear.data.Artist
 import com.juananzzz.resonus.wear.data.Playlist
@@ -18,10 +23,10 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
+import java.io.ByteArrayOutputStream
 import java.net.InetAddress
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -62,11 +67,11 @@ class FakeSubsonic {
     fun stop() = web.shutdown()
 
     private fun song(id: String, title: String, album: String, albumId: String, artist: String, artistId: String) =
-        Song(id, title, artist, album, albumId, artistId, coverArt = "cover", duration = SECONDS)
+        Song(id, title, artist, album, albumId, artistId, coverArt = albumId, duration = SECONDS)
 
     private fun album(id: String, name: String, artist: String, artistId: String, vararg titles: String): Album {
         val songs = titles.mapIndexed { i, title -> song("$id-${i + 1}", title, name, id, artist, artistId) }
-        return Album(id, name, artist, coverArt = "cover", songCount = songs.size, song = songs)
+        return Album(id, name, artist, coverArt = id, songCount = songs.size, song = songs)
     }
 
     private val aurora = album("al-1", "Aurora", "Nina Costa", "ar-1", "Alba", "Vento", "Sale", "Ritorno")
@@ -134,7 +139,7 @@ class FakeSubsonic {
             "unstar" -> ok { starred -= id }
             "getSimilarSongs2" -> ok { putSongs("similarSongs2", similar) }
             "stream" -> MockResponse().setHeader("Content-Type", "audio/wav").setBody(Buffer().write(silence))
-            "getCoverArt" -> MockResponse().setHeader("Content-Type", "image/png").setBody(Buffer().write(COVER))
+            "getCoverArt" -> MockResponse().setHeader("Content-Type", "image/png").setBody(Buffer().write(cover(id)))
             else -> MockResponse().setResponseCode(404)
         }
     }
@@ -157,6 +162,31 @@ class FakeSubsonic {
         album = albums.filter { it.name.contains(query, ignoreCase = true) },
         song = songs.filter { it.title.contains(query, ignoreCase = true) },
     )
+
+    private val covers = ConcurrentHashMap<String, ByteArray>()
+
+    /** A made-up cover for each album: a sun, or a moon, over its own two colours. */
+    private fun cover(id: String): ByteArray = covers.getOrPut(id) {
+        val (top, bottom, disc) = when (id) {
+            "al-1" -> Triple(0xFF3B1C5A, 0xFFF0805A, 0xFFFFD9A0)
+            "al-2" -> Triple(0xFF0B3C5D, 0xFF3FB8AF, 0xFFE8F6EF)
+            "al-3" -> Triple(0xFF141E46, 0xFFC2428C, 0xFF6FE3F2)
+            "al-4" -> Triple(0xFF1B3A8C, 0xFFE0B070, 0xFFF6E7C8)
+            else -> Triple(0xFF101014, 0xFF5A3A1E, 0xFFF2A33A)
+        }
+        val size = COVER_SIZE.toFloat()
+        val bitmap = Bitmap.createBitmap(COVER_SIZE, COVER_SIZE, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(0f, 0f, 0f, size, top.toInt(), bottom.toInt(), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, size, size, paint)
+        paint.shader = null
+        paint.color = disc.toInt()
+        canvas.drawCircle(size / 2, size * 0.45f, size * 0.22f, paint)
+        paint.color = top.toInt()
+        canvas.drawRect(0f, size * 0.72f, size, size, paint)
+        ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
 
     private inline fun <reified T> json(value: T): JsonElement = Json.encodeToJsonElement(value)
 
@@ -190,6 +220,7 @@ class FakeSubsonic {
         /** Longer than any flow, so no song ends in the middle of one. */
         const val SECONDS = 300
         const val RATE = 8000
+        const val COVER_SIZE = 480
 
         /** A WAV of nothing, 8 bit mono: 128 is silence. */
         val silence: ByteArray by lazy {
@@ -202,10 +233,5 @@ class FakeSubsonic {
                 while (hasRemaining()) put(128.toByte())
             }.array()
         }
-
-        /** One blue pixel. */
-        val COVER: ByteArray = Base64.getDecoder().decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMwSFgAAAH0ATEH4P6tAAAAAElFTkSuQmCC",
-        )
     }
 }

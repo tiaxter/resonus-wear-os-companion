@@ -20,6 +20,10 @@ One flow: `.maestro/run.sh .maestro/flows/player.yaml`. It finds the watch by it
 
 To clean up: `adb uninstall com.juananzzz.resonus.e2e`.
 
+## The README's screenshots
+
+`.maestro/run.sh .maestro/screenshots.yaml` takes the ones in `docs/screenshots`, with the made-up library, and leaves them in the folder it is run from. It is not a test, so the full run leaves it out. With Bluetooth headphones connected the player shows a song playing.
+
 ## What there is
 
 | Flow | Covers |
