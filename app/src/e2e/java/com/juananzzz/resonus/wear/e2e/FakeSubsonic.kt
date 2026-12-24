@@ -86,6 +86,8 @@ class FakeSubsonic {
     private val playlists = listOf(
         listOf(songs[0], songs[6], songs[9]).let { Playlist("pl-1", "Corsa", songCount = it.size, entry = it) },
         Playlist("pl-2", "Da riempire", songCount = 0),
+        // Of a Jam: the app leaves it out.
+        Playlist("pl-3", "__resonus_jam_prova", songCount = 0),
     )
 
     /** What goes with any song: titles found nowhere else. */

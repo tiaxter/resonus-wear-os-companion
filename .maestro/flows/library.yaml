@@ -12,6 +12,7 @@ name: "La libreria si sfoglia per playlist, preferiti, artisti e album"
 - scrollUntilVisible:
     element: "Da riempire"
     centerElement: true
+- assertNotVisible: "__resonus_jam_.*"
 - tapOn: "Da riempire"
 - assertVisible: "Nessun brano"
 - back
