@@ -1,7 +1,14 @@
 appId: com.juananzzz.resonus.e2e
 name: "Schermate per il README"
 ---
-- runFlow: subflows/open.yaml
+- launchApp:
+    clearState: true
+    arguments:
+      scenario: full
+      language: en
+- extendedWaitUntil:
+    visible: "Search"
+    timeout: 30000
 - scrollUntilVisible:
     timeout: 60000
     element: "Aurora"
@@ -14,15 +21,15 @@ name: "Schermate per il README"
 # The library: all the artists, then all the albums.
 - scrollUntilVisible:
     timeout: 60000
-    element: "Libreria"
+    element: "Library"
     direction: UP
     centerElement: true
-- tapOn: "Libreria"
+- tapOn: "Library"
 - scrollUntilVisible:
     timeout: 60000
-    element: "Artisti"
+    element: "Artists"
     centerElement: true
-- tapOn: "Artisti"
+- tapOn: "Artists"
 - scrollUntilVisible:
     timeout: 60000
     element: "Nina Costa"
@@ -33,9 +40,9 @@ name: "Schermate per il README"
 - back
 - scrollUntilVisible:
     timeout: 60000
-    element: "Album"
+    element: "Albums"
     centerElement: true
-- tapOn: "Album"
+- tapOn: "Albums"
 - scrollUntilVisible:
     timeout: 60000
     element: "Aurora"
@@ -45,24 +52,25 @@ name: "Schermate per il README"
 - takeScreenshot: albums
 
 - tapOn: "Aurora"
-- assertVisible: "Riproduci in ordine casuale"
+- assertVisible: "Play shuffled"
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: album
-- tapOn: "Riproduci"
+- tapOn: "Play"
 - extendedWaitUntil:
-    visible: "Successivo"
+    visible: "Next"
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: player
-- runFlow: subflows/open-menu.yaml
+- tapOn: "More"
+- assertVisible: "Queue"
 - scrollUntilVisible:
     timeout: 60000
-    element: "Casuale"
+    element: "Shuffle"
     centerElement: true
-- tapOn: "Casuale"
-- assertVisible: "Attivo"
+- tapOn: "Shuffle"
+- assertVisible: "On"
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: menu

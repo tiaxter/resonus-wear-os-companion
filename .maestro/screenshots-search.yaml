@@ -3,18 +3,25 @@ name: "Schermata della ricerca per il README"
 ---
 # Apart from the others: the input is the system's and differs from watch to
 # watch. If this fails there, type "co" by hand and take the picture with adb.
-- runFlow: subflows/open.yaml
+- launchApp:
+    clearState: true
+    arguments:
+      scenario: full
+      language: en
+- extendedWaitUntil:
+    visible: "Search"
+    timeout: 30000
 - scrollUntilVisible:
     timeout: 60000
-    element: "Cerca"
+    element: "Search"
     centerElement: true
-- tapOn: "Cerca"
+- tapOn: "Search"
 - waitForAnimationToEnd:
     timeout: 5000
 - inputText: "co"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Tocca per cambiare"
+    visible: "Tap to change"
     timeout: 15000
 - scrollUntilVisible:
     timeout: 60000
