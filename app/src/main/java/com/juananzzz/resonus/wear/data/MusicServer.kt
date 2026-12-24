@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import java.util.concurrent.ConcurrentHashMap
 
 /** The server said no: [told] in its own words, or else [text]. */
-class ServerException(@StringRes val text: Int, val told: String? = null) : Exception(told)
+class ServerException(@param:StringRes val text: Int, val told: String? = null) : Exception(told)
 
 /**
  * The music server as the watch sees it, whatever it speaks: Subsonic

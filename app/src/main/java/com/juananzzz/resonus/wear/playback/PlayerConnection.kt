@@ -44,7 +44,7 @@ data class NowPlaying(
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     /** Why there is nothing to show or press, when it is not just silence. */
-    @StringRes val notice: Int? = null,
+    @param:StringRes val notice: Int? = null,
     /** The ids are null for what is not in the library, such as a radio station. */
     val songId: String? = null,
     val albumId: String? = null,
@@ -329,10 +329,12 @@ class PlayerConnection(
         )
     }
 
-    private companion object {
-        const val MAX_QUEUE = 300
-        const val ALBUM_ID = "albumId"
-        const val ARTIST_ID = "artistId"
+    companion object {
+        private const val MAX_QUEUE = 300
+        private const val ALBUM_ID = "albumId"
+        private const val ARTIST_ID = "artistId"
+
+        /** Of a song, in the extras of its metadata: ms, from the library. */
         const val DURATION = "durationMs"
     }
 }

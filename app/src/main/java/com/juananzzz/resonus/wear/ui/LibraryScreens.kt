@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.items
@@ -43,7 +42,7 @@ import com.juananzzz.resonus.wear.theme.Spacing
 typealias OnPlay = (list: SongList, index: Int, shuffled: Boolean) -> Unit
 
 /** A list of albums, by the name `getAlbumList2` has for it. */
-enum class Shelf(val type: String, @StringRes val title: Int) {
+enum class Shelf(val type: String, @param:StringRes val title: Int) {
     Recent("recent", R.string.recently_played),
     Frequent("frequent", R.string.most_played),
     Newest("newest", R.string.recently_added),
@@ -272,8 +271,6 @@ private fun SongListScreen(
                         style = Resonus.theme.type.trackTitle,
                         color = ResonusColors.Text,
                         textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

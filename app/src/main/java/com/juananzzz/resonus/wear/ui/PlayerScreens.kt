@@ -160,23 +160,21 @@ fun PlayerScreen(
                 } else {
                     Overline(stringResource(if (onPhone) R.string.source_phone else R.string.source_watch), if (onPhone) Glyph.Phone else Glyph.Cloud)
                 }
-                Text(
-                    now.title.ifEmpty { stringResource(now.notice ?: R.string.nothing_playing) },
-                    style = theme.type.trackTitle,
-                    color = ResonusColors.Text,
-                    textAlign = TextAlign.Center,
-                    maxLines = if (now.hasItem) 1 else 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = Spacing.xs).widthIn(max = 140.dp),
-                )
-                Text(
-                    now.artist,
-                    style = theme.type.artist,
-                    color = ResonusColors.Text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 150.dp),
-                )
+                val line = Modifier.padding(top = Spacing.xs).widthIn(max = 140.dp)
+                if (now.hasItem && now.title.isNotEmpty()) {
+                    ScrollingText(now.title, theme.type.trackTitle, ResonusColors.Text, line)
+                } else {
+                    Text(
+                        now.title.ifEmpty { stringResource(now.notice ?: R.string.nothing_playing) },
+                        style = theme.type.trackTitle,
+                        color = ResonusColors.Text,
+                        textAlign = TextAlign.Center,
+                        maxLines = if (now.hasItem) 1 else 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = line,
+                    )
+                }
+                ScrollingText(now.artist, theme.type.artist, ResonusColors.Text, Modifier.widthIn(max = 150.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -256,13 +254,11 @@ fun CoverScreen(player: PlaybackSource, onClose: () -> Unit) {
                 PhosphorIcon(Glyph.Play, Sizes.iconSkip, ResonusColors.Text)
             }
         }
-        Text(
+        ScrollingText(
             now.title,
-            style = Resonus.theme.type.rowTitle,
-            color = ResonusColors.Text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).widthIn(max = 110.dp),
+            Resonus.theme.type.rowTitle,
+            ResonusColors.Text,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).widthIn(max = 110.dp),
         )
     }
 }
